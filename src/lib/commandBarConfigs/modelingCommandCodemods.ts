@@ -6,6 +6,7 @@ import {
   addSubtract,
   addUnion,
 } from '@src/lang/modifyAst/boolean'
+import { addDimDistance } from '@src/lang/modifyAst/dim'
 import { addBlend, addChamfer, addFillet } from '@src/lang/modifyAst/edges'
 import {
   addDeleteFace,
@@ -285,4 +286,5 @@ export const modelingCommandCodemods = {
   'Join Surfaces': withArtifactGraph('Join Surfaces', addJoinSurfaces),
   'Delete Face': withArtifactGraph('Delete Face', addDeleteFace),
   Blend: withArtifactGraph('Blend', addBlend),
+  'Dim Distance': withAst('Dim Distance', addDimDistance),
 } satisfies ModelingCommandCodemods

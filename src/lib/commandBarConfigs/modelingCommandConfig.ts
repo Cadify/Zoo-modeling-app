@@ -57,6 +57,69 @@ import type {
 
 import { getNextAvailableDatumName } from '@src/lang/modifyAst/gdt'
 import type { StdLibModelingCommandSchema } from '@src/lib/commandBarConfigs/modelingCommandStdLibTypes'
+import { mockExecAstAndReportErrors } from '@src/lang/modelingWorkflows'
+import {
+  addIntersect,
+  addSplit,
+  addSubtract,
+  addUnion,
+} from '@src/lang/modifyAst/boolean'
+import { addDimDistance } from '@src/lang/modifyAst/dim'
+import { addBlend, addChamfer, addFillet } from '@src/lang/modifyAst/edges'
+import type { HoleBody, HoleBottom, HoleType } from '@src/lang/modifyAst/faces'
+import {
+  addDeleteFace,
+  addHole,
+  addOffsetPlane,
+  addShell,
+} from '@src/lang/modifyAst/faces'
+import {
+  type ProfileGdtFunction,
+  addAngularityGdt,
+  addAnnotationGdt,
+  addCircularityGdt,
+  addConcentricityGdt,
+  addCylindricityGdt,
+  addDatumGdt,
+  addDistanceGdt,
+  addFlatnessGdt,
+  addParallelismGdt,
+  addPerpendicularityGdt,
+  addPositionGdt,
+  addProfileGdt,
+  addRunoutGdt,
+  addStraightnessGdt,
+  addSymmetryGdt,
+} from '@src/lang/modifyAst/gdt'
+import {
+  addHelicalGear,
+  addHerringboneGear,
+  addRingGear,
+  addSpurGear,
+} from '@src/lang/modifyAst/gears'
+import { addHelix } from '@src/lang/modifyAst/geometry'
+import {
+  addPatternCircular3D,
+  addPatternLinear3D,
+} from '@src/lang/modifyAst/pattern3D'
+import { setExperimentalFeatures } from '@src/lang/modifyAst/settings'
+import { addFlipSurface, addJoinSurfaces } from '@src/lang/modifyAst/surfaces'
+import {
+  type SweepRelativeTo,
+  addExtrude,
+  addLoft,
+  addRevolve,
+  addSweep,
+} from '@src/lang/modifyAst/sweeps'
+import {
+  addAppearance,
+  addClone,
+  addDelete,
+  addMirror3D,
+  addRotate,
+  addScale,
+  addTranslate,
+} from '@src/lang/modifyAst/transforms'
 import { capitaliseFC, isArray } from '@src/lib/utils'
 
 export type { HelixModes } from '@src/lib/commandBarConfigs/modelingCommandStdLibTypes'
@@ -2293,6 +2356,37 @@ export const modelingMachineCommandConfig: StateMachineCommandSetConfig<
         },
       },
     }),
+  },
+  'Dim Distance': {
+    description:
+      'Create two YZ station planes (one per selected body) for X-direction dimensioning.',
+    icon: 'dimension',
+    needsReview: true,
+    reviewValidation: createModelingCodemodReviewValidation(
+      modelingCommandCodemods['Dim Distance']
+    ),
+    args: {
+      name: {
+        inputType: 'string',
+        defaultValue: 'dimXLength',
+        required: true,
+      },
+      leftComponent: {
+        inputType: 'selectionMixed',
+        selectionTypes: ['path', 'sweep', 'compositeSolid'],
+        selectionFilter: ['object'],
+        multiple: false,
+        required: true,
+      },
+      rightComponent: {
+        inputType: 'selectionMixed',
+        selectionTypes: ['path', 'sweep', 'compositeSolid'],
+        selectionFilter: ['object'],
+        clearSelectionFirst: true,
+        multiple: false,
+        required: true,
+      },
+    },
   },
 }
 

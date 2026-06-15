@@ -236,6 +236,11 @@ export type GdtDatumCommandArgs = Override<
   { faces: Selections } & GdtFrameArgs
 >
 
+export type DimDistanceCommandArgs = Override<
+  Omit<StdLibCommandArgs<'dim::distance'>, 'from' | 'to' | 'edges'>,
+  { leftComponent: Selections; rightComponent: Selections }
+>
+
 export type BooleanSubtractCommandArgs = Omit<
   StdLibCommandArgs<'subtract'>,
   'legacyMethod'
@@ -308,4 +313,5 @@ export type StdLibModelingCommandSchema = {
   'Delete Face': DeleteFaceCommandArgs
   Blend: BlendCommandArgs
   'Join Surfaces': JoinSurfacesCommandArgs
+  'Dim Distance':  DimDistanceCommandArgs
 }
