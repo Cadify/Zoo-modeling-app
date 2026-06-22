@@ -4485,9 +4485,12 @@ export const modelingMachine = setup({
         const { data, kclManager, engineCommandManager } = input
         const wasmInstance = await kclManager.wasmInstancePromise
 
-        // Query bounding boxes to derive leftmost/rightmost X of each body
-        // leftComponent (first selection) → right plane at its max X
-        // rightComponent (second selection) → left plane at its min X
+        // Query bounding boxes to derive station extents of each body along
+        // the requested axis.
+        const axis = data.axis ?? 'X'
+
+        // leftComponent (first selection) -> right plane at its max axis value
+        // rightComponent (second selection) -> left plane at its min axis value
         const leftEntityIds = getEngineEntityIdsForGdtSelections(
           data.rightComponent
         )
@@ -4495,7 +4498,7 @@ export const modelingMachine = setup({
           data.leftComponent
         )
 
-        async function getBoundingBoxX(
+        async function getBoundingBoxExtent(
           entityIds: string[]
         ): Promise<{ min: number; max: number } | undefined> {
           if (entityIds.length === 0) return undefined
@@ -4510,17 +4513,20 @@ export const modelingMachine = setup({
               ?.modeling_response
             if (modelingResp?.type !== 'bounding_box') return undefined
             const { center, dimensions } = modelingResp.data
+            const axisToKey = axis.toLowerCase() as 'x' | 'y' | 'z'
+            const centerValue = center[axisToKey]
+            const dimensionValue = dimensions[axisToKey]
             return {
-              min: center.x - dimensions.x / 2,
-              max: center.x + dimensions.x / 2,
+              min: centerValue - dimensionValue / 2,
+              max: centerValue + dimensionValue / 2,
             }
           } catch {
             return undefined
           }
         }
 
-        const leftBB = await getBoundingBoxX(leftEntityIds)
-        const rightBB = await getBoundingBoxX(rightEntityIds)
+        const leftBB = await getBoundingBoxExtent(leftEntityIds)
+        const rightBB = await getBoundingBoxExtent(rightEntityIds)
 
         const leftOffsetMm = leftBB?.max
         const rightOffsetMm = rightBB?.min

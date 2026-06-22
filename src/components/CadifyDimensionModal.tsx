@@ -38,6 +38,7 @@ type CadifyDimensionModalProps = InstanceProps<
   CadifyDimensionModalReject
 > & {
   kclManager: KclManager
+  axis?: 'X' | 'Y' | 'Z'
 }
 
 // ---------------------------------------------------------------------------
@@ -45,10 +46,11 @@ type CadifyDimensionModalProps = InstanceProps<
 // ---------------------------------------------------------------------------
 
 function buildKcl(
+  axis: 'X' | 'Y' | 'Z',
   leftPlaneName: string,
   rightPlaneName: string,
-  leftOffset: string,
-  rightOffset: string,
+  leftOffsetMm: number,
+  rightOffsetMm: number,
   opts: DimensionOptions
 ): string {
   const barName = `${opts.name}Bar`
@@ -56,21 +58,26 @@ function buildKcl(
   const endTag = `${opts.name}End`
   const edgeName = `${opts.name}DimEdge`
 
-  const leftNum = parseFloat(leftOffset)
-  const rightNum = parseFloat(rightOffset)
-  const deltaNum =
-    !isNaN(leftNum) && !isNaN(rightNum) ? rightNum - leftNum : undefined
+  const spanMm = rightOffsetMm - leftOffsetMm
 
-  const span =
-    deltaNum !== undefined
-      ? `${deltaNum}mm`
-      : `(${rightOffset}) - (${leftOffset})`
+  // Each axis needs a perpendicular sketch plane and a profile along the axis.
+  // X-length: sketch on XZ, profile moves in X
+  // Y-length: sketch on YZ, profile moves in Y
+  // Z-length: sketch on XY, profile moves in Z (second coordinate)
+  const sketchPlaneByAxis = { X: 'XZ', Y: 'YZ', Z: 'XY' } as const
+  const framePlaneByAxis = { X: 'XZ', Y: 'YZ', Z: 'XY' } as const
+
+  const profileStart =
+    axis === 'Z' ? `[0mm, ${leftOffsetMm}mm]` : `[${leftOffsetMm}mm, 0mm]`
+  const lineEnd = axis === 'Z' ? `[0mm, ${spanMm}mm]` : `[${spanMm}mm, 0mm]`
+
+  const axisLabel = `${axis}-length`
 
   return `
-// -- Cadify X-length dimension ------------------------------------------------
-${barName} = startSketchOn(XZ)
-  |> startProfile(at = [${leftOffset}, 0mm])
-  |> line(end = [${span}, 0mm], tag = $${bottomTag})
+// -- Cadify ${axisLabel} dimension -----------------------------------------------
+${barName} = startSketchOn(${sketchPlaneByAxis[axis]})
+  |> startProfile(at = ${profileStart})
+  |> line(end = ${lineEnd}, tag = $${bottomTag})
   |> line(end = [0mm, 1mm])
   |> close()
   |> extrude(length = 0.1mm, tagEnd = $${endTag})
@@ -80,7 +87,7 @@ ${opts.name} = gdt::distance(
   tolerance = ${opts.tolerance},
   precision = ${opts.precision},
   fontSize = ${opts.fontSize},
-  framePlane = XZ,
+  framePlane = ${framePlaneByAxis[axis]},
 )
 hide(${barName})
 `
@@ -122,15 +129,81 @@ function StepHeader({
 // AST helpers � scan for existing XLength planes
 // ---------------------------------------------------------------------------
 
-type XLengthPlane = { varName: string; offsetMm: number; raw: string }
+type LengthPlane = { varName: string; offsetMm: number; raw: string }
 
-/** Walk the AST body and collect XLengthLeftPlane / XLengthRightPlane variables. */
-function findXLengthPlanes(ast: { body: unknown[] }): {
-  left: XLengthPlane[]
-  right: XLengthPlane[]
+/** Walk the AST body and collect axis length plane variables. */
+function findLengthPlanes(
+  ast: { body: unknown[] },
+  axis: 'X' | 'Y' | 'Z',
+  variables: Record<string, any> | undefined
+): {
+  left: LengthPlane[]
+  right: LengthPlane[]
 } {
-  const left: XLengthPlane[] = []
-  const right: XLengthPlane[] = []
+  const axisToIndex: Record<'X' | 'Y' | 'Z', 0 | 1 | 2> = {
+    X: 0,
+    Y: 1,
+    Z: 2,
+  }
+  const axisIndex = axisToIndex[axis]
+
+  function axisValueFromPoint(point: any, index: 0 | 1 | 2): number | null {
+    if (!point) return null
+    const key = index === 0 ? 'x' : index === 1 ? 'y' : 'z'
+    const value = point[key]
+    if (typeof value === 'number') return value
+    const snake =
+      point[index === 0 ? 'x_axis' : index === 1 ? 'y_axis' : 'z_axis']
+    if (typeof snake === 'number') return snake
+    return null
+  }
+
+  function extractAxisOriginValue(
+    planeValue: any,
+    index: 0 | 1 | 2
+  ): number | null {
+    const fromOrigin = axisValueFromPoint(planeValue?.origin, index)
+    if (fromOrigin !== null) return fromOrigin
+
+    const fromPositionObject = axisValueFromPoint(planeValue?.position, index)
+    if (fromPositionObject !== null) return fromPositionObject
+
+    if (Array.isArray(planeValue?.position)) {
+      const value = planeValue.position[index]
+      if (typeof value === 'number') return value
+    }
+
+    if (Array.isArray(planeValue?.origin)) {
+      const value = planeValue.origin[index]
+      if (typeof value === 'number') return value
+    }
+
+    return null
+  }
+
+  function normalizeAxisVector(vector: any): [number, number, number] | null {
+    if (!vector) return null
+    const x = typeof vector.x === 'number' ? vector.x : null
+    const y = typeof vector.y === 'number' ? vector.y : null
+    const z = typeof vector.z === 'number' ? vector.z : null
+    if (x === null || y === null || z === null) return null
+    return [x, y, z]
+  }
+
+  function isAxisAlignedPlane(planeValue: any): boolean {
+    const zAxis =
+      normalizeAxisVector(planeValue?.zAxis) ||
+      normalizeAxisVector(planeValue?.z_axis)
+    if (!zAxis) return false
+    const abs = zAxis.map((v) => Math.abs(v)) as [number, number, number]
+    const dominant = Math.max(...abs)
+    const dominantIndex = abs.indexOf(dominant)
+    return dominant >= 0.99 && dominantIndex === axisIndex
+  }
+
+  const candidateMap = new Map<string, LengthPlane>()
+  const explicitlyNamedLeft = new Set<string>()
+  const explicitlyNamedRight = new Set<string>()
 
   for (const node of ast.body) {
     const decl = node as any
@@ -141,11 +214,6 @@ function findXLengthPlanes(ast: { body: unknown[] }): {
     const init = decl.declaration?.init as any
     if (init?.type !== 'CallExpressionKw') continue
     if (init?.callee?.name?.name !== 'offsetPlane') continue
-
-    const offsetArg = (init.arguments ?? []).find(
-      (a: any) => a?.label?.name === 'offset'
-    )
-    if (!offsetArg) continue
 
     // Resolve numeric value + raw text from a literal or a unary negation
     // e.g. 765mm → Literal, -265mm → UnaryExpression('-', Literal(265))
@@ -171,15 +239,73 @@ function findXLengthPlanes(ast: { body: unknown[] }): {
       }
       return null
     }
-    const resolved = resolveOffset(offsetArg.arg)
-    if (!resolved) continue
-    const { offsetMm, raw } = resolved
+    const planeVar = variables?.[varName]
+    if (!planeVar || planeVar.type !== 'Plane') continue
+    if (!isAxisAlignedPlane(planeVar.value)) continue
 
-    if (varName.endsWith('XLengthLeftPlane'))
-      left.push({ varName, offsetMm, raw })
-    else if (varName.endsWith('XLengthRightPlane'))
-      right.push({ varName, offsetMm, raw })
+    const originValue = extractAxisOriginValue(planeVar.value, axisIndex)
+    let offsetMm: number | null = originValue
+    let raw: string | null = originValue !== null ? `${originValue}mm` : null
+
+    if (offsetMm === null) {
+      const offsetArg = (init.arguments ?? []).find(
+        (a: any) => a?.label?.name === 'offset'
+      )
+      const resolved = offsetArg ? resolveOffset(offsetArg.arg) : null
+      if (!resolved) continue
+      offsetMm = resolved.offsetMm
+      raw = resolved.raw
+    }
+
+    if (offsetMm === null || raw === null) continue
+
+    candidateMap.set(varName, { varName, offsetMm, raw })
+
+    if (varName.endsWith(`${axis}LengthLeftPlane`)) {
+      explicitlyNamedLeft.add(varName)
+    } else if (varName.endsWith(`${axis}LengthRightPlane`)) {
+      explicitlyNamedRight.add(varName)
+    }
   }
+
+  if (variables) {
+    for (const [varName, value] of Object.entries(variables)) {
+      if (!value || value.type !== 'Plane' || candidateMap.has(varName)) {
+        continue
+      }
+      if (!isAxisAlignedPlane(value.value)) continue
+
+      const originValue = extractAxisOriginValue(value.value, axisIndex)
+      const offsetMm = originValue ?? 0
+      const raw = originValue !== null ? `${originValue}mm` : '0mm'
+      candidateMap.set(varName, { varName, offsetMm, raw })
+
+      if (varName.endsWith(`${axis}LengthLeftPlane`)) {
+        explicitlyNamedLeft.add(varName)
+      } else if (varName.endsWith(`${axis}LengthRightPlane`)) {
+        explicitlyNamedRight.add(varName)
+      }
+    }
+  }
+
+  const candidates = Array.from(candidateMap.values()).sort(
+    (a, b) => a.offsetMm - b.offsetMm
+  )
+
+  const hasExplicitLeft = explicitlyNamedLeft.size > 0
+  const hasExplicitRight = explicitlyNamedRight.size > 0
+
+  const left = hasExplicitLeft
+    ? candidates.filter((candidate) =>
+        explicitlyNamedLeft.has(candidate.varName)
+      )
+    : candidates
+
+  const right = hasExplicitRight
+    ? candidates.filter((candidate) =>
+        explicitlyNamedRight.has(candidate.varName)
+      )
+    : [...candidates].reverse()
 
   return { left, right }
 }
@@ -195,13 +321,14 @@ function CadifyDimensionModalInner({
   onResolve,
   onReject,
   kclManager,
+  axis = 'X',
 }: CadifyDimensionModalProps) {
   const [step, setStep] = useState(1)
 
   const planes = useMemo(
-    () => findXLengthPlanes(kclManager.ast as any),
+    () => findLengthPlanes(kclManager.ast as any, axis, kclManager.variables),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
+    [axis, kclManager.variables]
   )
 
   const [leftPlaneName, setLeftPlaneName] = useState<string>(
@@ -211,7 +338,7 @@ function CadifyDimensionModalInner({
     planes.right[0]?.varName ?? ''
   )
   const [opts, setOpts] = useState<DimensionOptions>({
-    name: 'dimXLength',
+    name: `dim${axis}Length`,
     tolerance: '1mm',
     fontSize: '10mm',
     precision: 0,
@@ -219,6 +346,16 @@ function CadifyDimensionModalInner({
 
   const leftPlane = planes.left.find((p) => p.varName === leftPlaneName)
   const rightPlane = planes.right.find((p) => p.varName === rightPlaneName)
+  const spanMm = useMemo(() => {
+    if (!leftPlane || !rightPlane) return undefined
+    return rightPlane.offsetMm - leftPlane.offsetMm
+  }, [leftPlane, rightPlane])
+
+  const hasInvalidPlaneSelection = useMemo(() => {
+    if (!leftPlane || !rightPlane) return false
+    if (leftPlane.varName === rightPlane.varName) return true
+    return Math.abs(rightPlane.offsetMm - leftPlane.offsetMm) < 1e-9
+  }, [leftPlane, rightPlane])
 
   const canProceed = useMemo(() => {
     switch (step) {
@@ -227,20 +364,21 @@ function CadifyDimensionModalInner({
       case 2:
         return rightPlaneName.length > 0
       case 3:
-        return opts.name.trim().length > 0
+        return opts.name.trim().length > 0 && !hasInvalidPlaneSelection
       default:
         return false
     }
-  }, [step, leftPlaneName, rightPlaneName, opts])
+  }, [step, leftPlaneName, rightPlaneName, opts, hasInvalidPlaneSelection])
 
   const handleInsert = () => {
-    const leftOffset = leftPlane?.raw ?? '0mm'
-    const rightOffset = rightPlane?.raw ?? '0mm'
+    const leftOffsetMm = leftPlane?.offsetMm ?? 0
+    const rightOffsetMm = rightPlane?.offsetMm ?? 0
     const snippet = buildKcl(
+      axis,
       leftPlaneName,
       rightPlaneName,
-      leftOffset,
-      rightOffset,
+      leftOffsetMm,
+      rightOffsetMm,
       opts
     )
     kclManager.updateCodeEditor((kclManager.code ?? '') + snippet)
@@ -255,16 +393,20 @@ function CadifyDimensionModalInner({
   }: {
     side: 'left' | 'right'
     planeName: string
-    planeList: XLengthPlane[]
+    planeList: LengthPlane[]
     onChange: (name: string) => void
   }) => {
     const stepNum = side === 'left' ? 1 : 2
     const label = side === 'left' ? 'Left plane' : 'Right plane'
     const hint =
       side === 'left'
-        ? 'Select the XLengthLeftPlane that marks the left boundary of your dimension. Run "X-length Edge Planes" first if none appear.'
-        : 'Select the XLengthRightPlane that marks the right boundary of your dimension.'
-    const selected = planeList.find((p) => p.varName === planeName)
+        ? `Select a plane aligned with the ${axis} axis that marks the left boundary of your dimension. ${axis}-Length planes and mating planes are both supported.`
+        : `Select a plane aligned with the ${axis} axis that marks the right boundary of your dimension.`
+    const effectivePlaneList =
+      side === 'right' && leftPlane
+        ? planeList.filter((p) => p.varName !== leftPlane.varName)
+        : planeList
+    const selected = effectivePlaneList.find((p) => p.varName === planeName)
 
     return (
       <>
@@ -274,11 +416,13 @@ function CadifyDimensionModalInner({
           title={label}
           subtitle={hint}
         />
-        {planeList.length === 0 ? (
+        {effectivePlaneList.length === 0 ? (
           <div className="rounded border border-yellow-400/40 bg-yellow-400/10 p-3 text-xs text-yellow-700 dark:text-yellow-300">
             No {label.toLowerCase()} found in the current file.
             <br />
-            Use <strong>X-length Edge Planes</strong> to create them first.
+            Use <strong>{axis}-length Edge Planes</strong> to create
+            axis-aligned planes first, or create a mating plane aligned to{' '}
+            {axis}.
           </div>
         ) : (
           <div className="flex flex-col gap-2">
@@ -296,7 +440,7 @@ function CadifyDimensionModalInner({
               autoFocus
             >
               <option value="">� select a plane �</option>
-              {planeList.map((p) => (
+              {effectivePlaneList.map((p) => (
                 <option key={p.varName} value={p.varName}>
                   {p.varName} ({p.raw})
                 </option>
@@ -304,7 +448,7 @@ function CadifyDimensionModalInner({
             </select>
             {selected && (
               <p className="text-xs font-mono text-chalkboard-50 mt-1">
-                offsetPlane(YZ, offset = {selected.raw})
+                offsetPlane(..., offset = {selected.raw})
               </p>
             )}
           </div>
@@ -422,20 +566,26 @@ function CadifyDimensionModalInner({
               </div>
               {/* Live preview */}
               <div className="mt-1 rounded border border-chalkboard-20 dark:border-chalkboard-80 bg-chalkboard-20/40 dark:bg-chalkboard-80/40 p-3">
+                {hasInvalidPlaneSelection && (
+                  <div className="mb-2 rounded border border-yellow-400/50 bg-yellow-400/10 p-2 text-xs text-yellow-700 dark:text-yellow-300">
+                    Left and right planes must be different and produce a
+                    non-zero span.
+                  </div>
+                )}
                 <p className="text-xs font-medium text-chalkboard-60 dark:text-chalkboard-40 mb-1.5">
                   Preview
                 </p>
                 <pre className="text-xs font-mono text-chalkboard-80 dark:text-chalkboard-30 whitespace-pre-wrap overflow-x-auto leading-relaxed">
-                  {`${opts.name}Bar = startSketchOn(XZ)\n`}
-                  {`  |> startProfile(at = [${leftPlane?.raw ?? '?'}, 0mm])\n`}
-                  {`  |> line(end = [...], tag = $${opts.name}Bottom)\n`}
+                  {`${opts.name}Bar = startSketchOn(${{ X: 'XZ', Y: 'YZ', Z: 'XY' }[axis]})\n`}
+                  {`  |> startProfile(at = [${leftPlane?.offsetMm ?? '?'}mm, 0mm])\n`}
+                  {`  |> line(end = [${spanMm !== undefined ? `${spanMm}mm` : '...'}], tag = $${opts.name}Bottom)\n`}
                   {`  |> ...\n`}
                   {`  |> extrude(length = 0.1mm, tagEnd = $${opts.name}End)\n`}
                   {`${opts.name}DimEdge = getCommonEdge(...)\n`}
                   {`${opts.name} = gdt::distance(\n`}
                   {`  edges = [${opts.name}DimEdge],\n`}
                   {`  tolerance = ${opts.tolerance},\n`}
-                  {`  framePlane = XZ,\n`}
+                  {`  framePlane = ${{ X: 'XZ', Y: 'YZ', Z: 'XY' }[axis]},\n`}
                   {`)\n`}
                   {`hide(${opts.name}Bar)`}
                 </pre>
@@ -484,7 +634,7 @@ function CadifyDimensionModalInner({
                   <div className="flex items-center gap-2">
                     <CustomIcon name="dimension" className="w-5 h-5" />
                     <Dialog.Title className="text-base font-semibold">
-                      Create X-Length Dimension
+                      {`Create ${axis}-Length Dimension`}
                     </Dialog.Title>
                   </div>
                   <ActionButton

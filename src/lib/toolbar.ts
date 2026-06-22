@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import type { EventFrom, StateFrom } from 'xstate'
+import toast from 'react-hot-toast'
 
 import { showCadifyDimensionModal } from '@src/components/CadifyDimensionModal'
 import type { CustomIconName } from '@src/components/CustomIcon'
@@ -18,10 +19,18 @@ import {
 import type { HotkeySequence } from '@src/lib/hotkeys'
 import { isDesktop } from '@src/lib/isDesktop'
 import { buildFeatureTree, buildFeatureTreeCsv } from '@src/lib/operations'
+import fsZds from '@src/lib/fs-zds'
+import { fsZdsConstants } from '@src/lib/fs-zds/constants'
+import type { Project } from '@src/lib/project'
 import { getSelectedDefaultPlane, selectSketchPlane } from '@src/lib/selections'
 import type { ModuleType } from '@src/lib/wasm_lib_wrapper'
 import { withSiteBaseURL } from '@src/lib/withBaseURL'
 import type { modelingMachine } from '@src/machines/modelingMachine'
+import {
+  SystemIOMachineEvents,
+  type RequestedProjectFile,
+  type SystemIOActor,
+} from '@src/machines/systemIO/utils'
 import {
   isEditingExistingSketch,
   pipeHasCircle,
@@ -144,7 +153,6 @@ function filterExperimentalToolbarConfig(
     sketchSolve: filterExperimentalToolbarMode(toolbarConfig.sketchSolve),
   }
 }
-
 function filterExperimentalToolbarMode(toolbarMode: ToolbarMode): ToolbarMode {
   return {
     ...toolbarMode,
@@ -521,12 +529,102 @@ const sketchSolveConstraintItems: ToolbarItem[] = [
 
 type ToolbarCommands = Pick<ReturnType<typeof useApp>['commands'], 'send'>
 
+function getUniqueCadifyProjectName(
+  currentProjectName: string,
+  existingProjectNames: Set<string>
+) {
+  const baseName = `${currentProjectName}-cadify`
+  if (!existingProjectNames.has(baseName)) {
+    return baseName
+  }
+
+  let counter = 2
+  let candidate = `${baseName}-${counter}`
+  while (existingProjectNames.has(candidate)) {
+    counter += 1
+    candidate = `${baseName}-${counter}`
+  }
+  return candidate
+}
+
+async function collectProjectFilesRecursively(
+  projectRoot: string,
+  directoryPath: string,
+  accumulator: RequestedProjectFile[]
+) {
+  const entries = await fsZds.readdir(directoryPath)
+  for (const entryName of entries) {
+    const entryPath = fsZds.join(directoryPath, entryName)
+    const stat = await fsZds.stat(entryPath)
+    const isDirectory = Boolean(stat.mode & fsZdsConstants.S_IFDIR)
+    if (isDirectory) {
+      await collectProjectFilesRecursively(projectRoot, entryPath, accumulator)
+      continue
+    }
+
+    const relPath = (fsZds.relative(projectRoot, entryPath) ?? entryName)
+      .replaceAll('\\', '/')
+      .replace(/^\/+/, '')
+    const sourceData = await fsZds.readFile(entryPath)
+    const requestedData = new Uint8Array(sourceData.byteLength)
+    requestedData.set(sourceData)
+    accumulator.push({
+      requestedProjectName: '',
+      requestedFileName: relPath,
+      requestedData,
+    })
+  }
+}
+
+async function copyProjectToCadifyProjectAndOpen({
+  project,
+  systemIOActor,
+}: {
+  project: Project
+  systemIOActor: SystemIOActor
+}) {
+  const { folders } = systemIOActor.getSnapshot().context
+  const existingProjectNames = new Set((folders ?? []).map(({ name }) => name))
+  const requestedProjectName = getUniqueCadifyProjectName(
+    project.name,
+    existingProjectNames
+  )
+
+  const requestedFiles: RequestedProjectFile[] = []
+  await collectProjectFilesRecursively(project.path, project.path, requestedFiles)
+
+  if (requestedFiles.length === 0) {
+    throw new Error('The current project does not contain files to copy.')
+  }
+
+  const files = requestedFiles.map((file) => ({
+    ...file,
+    requestedProjectName,
+  }))
+  const requestedFileNameWithExtension = (
+    fsZds.relative(project.path, project.default_file) ?? 'main.kcl'
+  )
+    .replaceAll('\\', '/')
+    .replace(/^\/+/, '')
+
+  systemIOActor.send({
+    type: SystemIOMachineEvents.bulkImportProjectFilesAndNavigateToFile,
+    data: {
+      files,
+      requestedProjectName,
+      requestedFileNameWithExtension,
+    },
+  })
+}
+
 export function buildToolbarConfig(
   commands: ToolbarCommands,
   {
     showExperimentalFeatures = false,
+    systemIOActor,
   }: {
     showExperimentalFeatures?: boolean
+    systemIOActor?: SystemIOActor
   } = {}
 ): ToolbarConfig {
   const splineToolbarItem: ToolbarItem = {
@@ -1717,13 +1815,49 @@ export function buildToolbarConfig(
           groupIcon: 'settings' as const,
           array: [
             {
+              id: 'cadify-open-item-menu',
+              onClick: ({ modelingState }) => {
+                if (!systemIOActor || !isDesktop()) {
+                  toast.error('This tool is only available in desktop mode.')
+                  return
+                }
+
+                const project = modelingState.context.projectRef?.current
+                if (!project?.path || !project?.name) {
+                  toast.error('Open a project before running this Cadify tool.')
+                  return
+                }
+
+                copyProjectToCadifyProjectAndOpen({
+                  project,
+                  systemIOActor,
+                }).catch((error) => {
+                  console.error(error)
+                  toast.error('Failed to open Cadify item hierarchy.')
+                })
+              },
+              status: 'available',
+              title: 'Open Cadify Item Menu',
+              icon: 'folder' as const,
+              description:
+                'Copies the active project file hierarchy (including main.kcl references) into AppData and opens the copied Cadify project.',
+              links: [],
+            },
+            {
               id: 'cadify-dimension-x',
               onClick: () =>
                 commands.send({
                   type: 'Find and select command',
-                  data: { name: 'Dim Distance', groupId: 'modeling' },
+                  data: {
+                    name: 'Dim Distance',
+                    groupId: 'modeling',
+                    argDefaultValues: {
+                      axis: 'X',
+                      name: 'dimXLength',
+                    },
+                  },
                 }),
-              status: 'experimental',
+              status: 'available',
               title: 'X-length Edge Planes',
               icon: 'plane' as const,
               description:
@@ -1731,16 +1865,90 @@ export function buildToolbarConfig(
               links: [],
             },
             {
+              id: 'cadify-dimension-y',
+              onClick: () =>
+                commands.send({
+                  type: 'Find and select command',
+                  data: {
+                    name: 'Dim Distance',
+                    groupId: 'modeling',
+                    argDefaultValues: {
+                      axis: 'Y',
+                      name: 'dimYLength',
+                    },
+                  },
+                }),
+              status: 'available',
+              title: 'Y-length Edge Planes',
+              icon: 'plane' as const,
+              description:
+                'Select two bodies to create XZ offset planes at their Y extents.',
+              links: [],
+            },
+            {
+              id: 'cadify-dimension-z',
+              onClick: () =>
+                commands.send({
+                  type: 'Find and select command',
+                  data: {
+                    name: 'Dim Distance',
+                    groupId: 'modeling',
+                    argDefaultValues: {
+                      axis: 'Z',
+                      name: 'dimZLength',
+                    },
+                  },
+                }),
+              status: 'available',
+              title: 'Z-length Edge Planes',
+              icon: 'plane' as const,
+              description:
+                'Select two bodies to create XY offset planes at their Z extents.',
+              links: [],
+            },
+            {
               id: 'cadify-dimension-x-wizard',
               onClick: ({ modelingState }) => {
                 const { kclManager } = modelingState.context
-                showCadifyDimensionModal({ kclManager }).catch(console.error)
+                showCadifyDimensionModal({ kclManager, axis: 'X' }).catch(
+                  console.error
+                )
               },
-              status: 'experimental',
-              title: 'Create X-Length Dimension (Wizard)',
+              status: 'available',
+              title: 'Create X-Length Dimension',
               icon: 'dimension' as const,
               description:
                 'Open the step-by-step wizard to create a dynamic X-direction dimension using offset plane inputs.',
+              links: [],
+            },
+            {
+              id: 'cadify-dimension-y-wizard',
+              onClick: ({ modelingState }) => {
+                const { kclManager } = modelingState.context
+                showCadifyDimensionModal({ kclManager, axis: 'Y' }).catch(
+                  console.error
+                )
+              },
+              status: 'available',
+              title: 'Create Y-Length Dimension',
+              icon: 'dimension' as const,
+              description:
+                'Open the step-by-step wizard to create a dynamic Y-direction dimension using offset plane inputs.',
+              links: [],
+            },
+            {
+              id: 'cadify-dimension-z-wizard',
+              onClick: ({ modelingState }) => {
+                const { kclManager } = modelingState.context
+                showCadifyDimensionModal({ kclManager, axis: 'Z' }).catch(
+                  console.error
+                )
+              },
+              status: 'available',
+              title: 'Create Z-Length Dimension',
+              icon: 'dimension' as const,
+              description:
+                'Open the step-by-step wizard to create a dynamic Z-direction dimension using offset plane inputs.',
               links: [],
             },
             {
@@ -1756,11 +1964,31 @@ export function buildToolbarConfig(
                     },
                   },
                 }),
-              status: 'experimental',
+              status: 'available',
               title: 'Select Mating Planes for Dimensions',
               icon: 'plane' as const,
               description:
                 'Pick a mating surface directly in the 3D viewer, then name it and save. Creates a zero-offset plane from the selected face.',
+              links: [],
+            },
+            {
+              id: 'cadify-bolt-hole-plane',
+              onClick: () =>
+                commands.send({
+                  type: 'Find and select command',
+                  data: {
+                    name: 'Offset plane',
+                    groupId: 'modeling',
+                    argDefaultValues: {
+                      boltHoleMode: true,
+                    },
+                  },
+                }),
+              status: 'available',
+              title: 'Bolt hole center plane',
+              icon: 'plane' as const,
+              description:
+                'Pick a cylindrical or circular hole face in the 3D viewer, choose Top or Bottom, then name the plane. Creates a plane from the corresponding end surface.',
               links: [],
             },
             {
@@ -1785,7 +2013,7 @@ export function buildToolbarConfig(
                   console.error
                 )
               },
-              status: 'experimental',
+              status: 'available',
               title: 'Export Features',
               description: 'Exports features for Zoo Cadify.',
               links: [],
@@ -1808,7 +2036,7 @@ export function buildToolbarConfig(
                 const tree = buildFeatureTree(kclManager.operations, context)
                 showFeatureTreeModal({ tree }).catch(console.error)
               },
-              status: 'experimental',
+              status: 'available',
               title: 'Show Features',
               description: 'Shows the feature tree for inspection.',
               links: [],
@@ -2740,15 +2968,19 @@ function getSelectedSketchIconColor(
 }
 
 export const useToolbarConfig = () => {
-  const { commands, userFeatures } = useApp()
+  const { commands, userFeatures, systemIOActor } = useApp()
   const showExperimentalFeatures = userFeatures.useHas(
     EXPERIMENTAL_POINT_AND_CLICK_FLAG,
     false
   )
 
   return useMemo<Record<ToolbarModeName, ToolbarMode>>(
-    () => buildToolbarConfig(commands, { showExperimentalFeatures }),
-    [commands, showExperimentalFeatures]
+    () =>
+      buildToolbarConfig(commands, {
+        showExperimentalFeatures,
+        systemIOActor,
+      }),
+    [commands, showExperimentalFeatures, systemIOActor]
   )
 }
 

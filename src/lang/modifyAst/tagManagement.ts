@@ -522,12 +522,31 @@ function modifyAstWithTagForWallFace(
     astClone,
     wallFace,
     artifactGraph,
-    wasmInstance
+    wasmInstance,
+    { fallbackToFirstSegment: false }
   )
   if (sketchSolveSurfaceTagExpr) {
     return {
       modifiedAst: astClone,
       expr: sketchSolveSurfaceTagExpr,
+    }
+  }
+
+  // Some generated geometry (for example hole-related selections) may not map
+  // back to an addressable sketch segment node. In that case, fall back to the
+  // first source-surface segment tag so selection-based ops can still proceed.
+  const relaxedSketchSolveSurfaceTagExpr =
+    getSketchSolveSurfaceTagExprForWallFace(
+      astClone,
+      wallFace,
+      artifactGraph,
+      wasmInstance,
+      { fallbackToFirstSegment: true }
+    )
+  if (relaxedSketchSolveSurfaceTagExpr) {
+    return {
+      modifiedAst: astClone,
+      expr: relaxedSketchSolveSurfaceTagExpr,
     }
   }
 
@@ -549,7 +568,8 @@ function getSketchSolveSurfaceTagExprForWallFace(
   ast: Node<Program>,
   wallFace: Extract<Artifact, { type: 'wall' }>,
   artifactGraph: ArtifactGraph,
-  wasmInstance: ModuleType
+  wasmInstance: ModuleType,
+  options: { fallbackToFirstSegment?: boolean } = {}
 ): Expr | null {
   const sweepArtifact = getArtifactOfTypes(
     { key: wallFace.sweepId, types: ['sweep'] },
@@ -583,7 +603,7 @@ function getSketchSolveSurfaceTagExprForWallFace(
     artifactGraph,
     ast,
     wasmInstance,
-    { fallbackToFirstSegment: false }
+    options
   )
   if (!sketchSegmentName) {
     return null

@@ -28,6 +28,7 @@ import {
 } from '@src/lang/queryAst'
 import {
   getArtifactOfTypes,
+  getArtifactsOfTypes,
   getCapCodeRef,
   getFaceCodeRef,
   getSweepFromSuspectedSweepSurface,
@@ -775,6 +776,8 @@ export function addOffsetPlane({
   plane,
   offset,
   variableName,
+  boltHoleMode,
+  planePosition,
   nodeToEdit,
   wasmInstance,
 }: {
@@ -784,6 +787,8 @@ export function addOffsetPlane({
   plane: Selections
   offset: KclCommandValue
   variableName?: string
+  boltHoleMode?: boolean
+  planePosition?: 'top' | 'bottom'
   nodeToEdit?: PathToNode
   wasmInstance: ModuleType
 }):
@@ -796,12 +801,21 @@ export function addOffsetPlane({
   let modifiedAst = structuredClone(ast)
   const mNodeToEdit = structuredClone(nodeToEdit)
 
+  // In bolt-hole mode offset is hidden and may be undefined – default to zero.
+  const resolvedOffset: KclCommandValue = offset ?? {
+    valueAst: createLiteral(0),
+    valueText: '0',
+    valueCalculated: '0',
+  }
+
   // 2. Prepare unlabeled and labeled arguments
   const planeResult = getPlaneExprFromSelection({
     ast: modifiedAst,
     artifactGraph,
     variables,
     plane,
+    boltHoleMode,
+    planePosition,
     wasmInstance,
     nodeToEdit: mNodeToEdit,
   })
@@ -817,8 +831,8 @@ export function addOffsetPlane({
   )
 
   // Insert variables for labeled arguments if provided
-  if ('variableName' in offset && offset.variableName) {
-    insertVariableAndOffsetPathToNode(offset, modifiedAst, mNodeToEdit)
+  if ('variableName' in resolvedOffset && resolvedOffset.variableName) {
+    insertVariableAndOffsetPathToNode(resolvedOffset, modifiedAst, mNodeToEdit)
   }
 
   // 3. If edit, we assign the new function call declaration to the existing node,
@@ -846,6 +860,8 @@ export function getPlaneExprFromSelection({
   artifactGraph,
   variables,
   plane,
+  boltHoleMode,
+  planePosition,
   wasmInstance,
   nodeToEdit,
 }: {
@@ -853,12 +869,71 @@ export function getPlaneExprFromSelection({
   artifactGraph: ArtifactGraph
   variables: VariableMap
   plane: Selections
+  boltHoleMode?: boolean
+  planePosition?: 'top' | 'bottom'
   wasmInstance: ModuleType
   nodeToEdit?: PathToNode
 }): Error | { modifiedAst: Node<Program>; expr: Expr } {
   let modifiedAst = ast
-  const enginePrimitives = getEnginePrimitiveFaceSelectionsFromSelection(plane)
-  const hasFaceSelection = plane.graphSelections.some((sel) =>
+
+  const resolvedPlaneSelection = boltHoleMode
+    ? resolveBoltHolePlaneSelection(
+        plane,
+        artifactGraph,
+        planePosition ?? 'top'
+      )
+    : plane
+  if (err(resolvedPlaneSelection)) {
+    return resolvedPlaneSelection
+  }
+
+  if (boltHoleMode) {
+    const holePlaneFace = createLocalName(
+      (planePosition ?? 'top') === 'top' ? 'END' : 'START'
+    )
+
+    const solidSelections = getSolidSelectionsFromFaceSelections(
+      resolvedPlaneSelection,
+      artifactGraph
+    )
+    const solidVars = getVariableExprsFromSelection(
+      solidSelections,
+      artifactGraph,
+      modifiedAst,
+      wasmInstance,
+      nodeToEdit,
+      {
+        lastChildLookup: true,
+        // Holes are often created by sweeps consumed by a later subtract.
+        // Allow resolving to the latest surviving body variable.
+        artifactTypeFilter: ['sweep', 'compositeSolid'],
+      }
+    )
+    if (err(solidVars)) {
+      return solidVars
+    }
+
+    let solidExpr = createVariableExpressionsArray(solidVars.exprs)
+    if (!solidExpr && solidVars.exprs.length === 1) {
+      solidExpr = solidVars.exprs[0]
+    }
+    if (!solidExpr) {
+      return new Error('Could not resolve the selected cylindrical body.')
+    }
+
+    const planeOfExpr = createCallExpressionStdLibKw('planeOf', solidExpr, [
+      createLabeledArg('face', holePlaneFace),
+    ])
+    return {
+      modifiedAst,
+      expr: planeOfExpr,
+    }
+  }
+
+  const enginePrimitives = getEnginePrimitiveFaceSelectionsFromSelection(
+    resolvedPlaneSelection
+  )
+  const hasFaceSelection = resolvedPlaneSelection.graphSelections.some((sel) =>
     isFaceArtifact(sel.artifact)
   )
 
@@ -867,7 +942,7 @@ export function getPlaneExprFromSelection({
   // insert faceId(...) variables before the edited node.
   if (enginePrimitives.length > 0 || hasFaceSelection) {
     const result = buildSolidsAndFacesExprs(
-      plane,
+      resolvedPlaneSelection,
       artifactGraph,
       modifiedAst,
       wasmInstance,
@@ -876,7 +951,11 @@ export function getPlaneExprFromSelection({
         // Resolve the most recent solid variable so face-based planes do not
         // reference pre-boolean consumed solids (e.g. before subtract/union).
         lastChildLookup: true,
-        artifactTypeFilter: ['sweep', 'compositeSolid'],
+        // Bolt-hole mode derives a cap tag from a specific sweep. Keep the
+        // solid expression on that same sweep so tag references remain valid.
+        artifactTypeFilter: boltHoleMode
+          ? ['sweep']
+          : ['sweep', 'compositeSolid'],
       }
     )
     if (err(result)) {
@@ -903,6 +982,7 @@ export function getPlaneExprFromSelection({
 
     const solidsExpr = createVariableExpressionsArray(solidsExprs)
     const facesExpr = createVariableExpressionsArray(facesExprs)
+
     if (!facesExpr) {
       return new Error("Couldn't retrieve face from selection")
     }
@@ -952,13 +1032,13 @@ export function getPlaneExprFromSelection({
   }
 
   let planeExpr: Expr | undefined = getSelectedPlaneAsNode(
-    plane,
+    resolvedPlaneSelection,
     variables,
     wasmInstance
   )
   if (!planeExpr) {
     const planeVars = getVariableExprsFromSelection(
-      plane,
+      resolvedPlaneSelection,
       artifactGraph,
       modifiedAst,
       wasmInstance,
@@ -976,6 +1056,101 @@ export function getPlaneExprFromSelection({
   }
 
   return { modifiedAst, expr: planeExpr }
+}
+
+function resolveBoltHolePlaneSelection(
+  plane: Selections,
+  artifactGraph: ArtifactGraph,
+  planePosition: 'top' | 'bottom'
+): Selections | Error {
+  const selection = plane.graphSelections[0]
+  if (!selection?.artifact) {
+    return new Error('No hole selection found')
+  }
+
+  if (selection.artifact.type === 'edgeCut') {
+    return new Error(
+      'Bolt hole center plane requires selecting a cylindrical face or circular end face.'
+    )
+  }
+
+  if (selection.artifact.type === 'wall') {
+    const sweep = getArtifactOfTypes(
+      { key: selection.artifact.sweepId, types: ['sweep'] },
+      artifactGraph
+    )
+    if (err(sweep)) {
+      return sweep
+    }
+
+    const capSelection = getCapSelectionForPlanePosition(
+      sweep,
+      artifactGraph,
+      planePosition
+    )
+    if (err(capSelection)) {
+      return capSelection
+    }
+
+    return {
+      graphSelections: [capSelection],
+      otherSelections: plane.otherSelections,
+    }
+  }
+
+  if (selection.artifact.type === 'cap') {
+    const capSelection = getCapSelectionForPlanePosition(
+      selection.artifact,
+      artifactGraph,
+      planePosition
+    )
+    if (err(capSelection)) {
+      return capSelection
+    }
+
+    return {
+      graphSelections: [capSelection],
+      otherSelections: plane.otherSelections,
+    }
+  }
+
+  return plane
+}
+
+function getCapSelectionForPlanePosition(
+  artifact: Extract<Artifact, { type: 'cap' | 'sweep' }>,
+  artifactGraph: ArtifactGraph,
+  planePosition: 'top' | 'bottom'
+): Selection | Error {
+  const sweep =
+    artifact.type === 'sweep'
+      ? artifact
+      : getArtifactOfTypes(
+          { key: artifact.sweepId, types: ['sweep'] },
+          artifactGraph
+        )
+  if (err(sweep)) {
+    return sweep
+  }
+
+  const desiredCapSubType = planePosition === 'top' ? 'end' : 'start'
+  const caps = Array.from(
+    getArtifactsOfTypes(
+      { keys: sweep.surfaceIds, types: ['cap'] },
+      artifactGraph
+    ).values()
+  )
+  const chosenCap = caps.find((cap) => cap.subType === desiredCapSubType)
+  if (!chosenCap) {
+    return new Error(
+      `Couldn't find the ${planePosition} surface for the selected hole.`
+    )
+  }
+
+  return {
+    artifact: chosenCap,
+    codeRef: getFaceCodeRef(chosenCap) ?? chosenCap.faceCodeRef,
+  }
 }
 
 // Utilities
@@ -1031,7 +1206,10 @@ export function getFacesExprsFromSelection(
       wasmInstance
     )
     if (err(res)) {
-      return res
+      // Face may belong to a stdlib-created hole whose internal segments
+      // cannot be tagged in user code. Skip and let the caller fall back.
+      console.warn('Could not tag face selection, skipping:', res.message)
+      continue
     }
     modifiedAst = res.modifiedAst
     exprs.push(res.exprs[0])

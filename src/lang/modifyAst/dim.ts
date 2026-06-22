@@ -55,6 +55,7 @@ function extractVarName(
 export function addDimDistance({
   ast,
   name,
+  axis,
   leftComponent,
   rightComponent,
   leftOffsetMm,
@@ -64,6 +65,8 @@ export function addDimDistance({
   ast: Node<Program>
   /** KCL variable name prefix for the generated planes */
   name: string
+  /** Axis used for station placement and perpendicular base plane */
+  axis?: 'X' | 'Y' | 'Z'
   /** Selected left body — used only for deriving a readable plane name */
   leftComponent?: Selections
   /** Selected right body — used only for deriving a readable plane name */
@@ -80,17 +83,33 @@ export function addDimDistance({
 
   const modifiedAst = structuredClone(ast)
 
-  const startPlaneName = 'XLengthLeftPlane'
-  const endPlaneName = 'XLengthRightPlane'
+  const resolvedAxis = axis ?? 'X'
+  const basePlaneByAxis: Record<'X' | 'Y' | 'Z', 'YZ' | 'XZ' | 'XY'> = {
+    X: 'YZ',
+    Y: 'XZ',
+    Z: 'XY',
+  }
+  const axisLabelByAxis: Record<'X' | 'Y' | 'Z', string> = {
+    X: 'XLength',
+    Y: 'YLength',
+    Z: 'ZLength',
+  }
+  const basePlaneName = basePlaneByAxis[resolvedAxis]
+  const axisLabel = axisLabelByAxis[resolvedAxis]
+
+  const startPlaneName = `${axisLabel}LeftPlane`
+  const endPlaneName = `${axisLabel}RightPlane`
 
   // ── 1. Left station plane ─────────────────────────────────────────────────
   const leftOffsetExpr = createLiteral(leftOffsetMm ?? 0, wasmInstance, 'Mm')
   modifiedAst.body.push(
     createVariableDeclaration(
       startPlaneName,
-      createCallExpressionStdLibKw('offsetPlane', createLocalName('YZ'), [
-        createLabeledArg('offset', leftOffsetExpr),
-      ])
+      createCallExpressionStdLibKw(
+        'offsetPlane',
+        createLocalName(basePlaneName),
+        [createLabeledArg('offset', leftOffsetExpr)]
+      )
     )
   )
 
@@ -103,9 +122,11 @@ export function addDimDistance({
   modifiedAst.body.push(
     createVariableDeclaration(
       endPlaneName,
-      createCallExpressionStdLibKw('offsetPlane', createLocalName('YZ'), [
-        createLabeledArg('offset', rightOffsetExpr),
-      ])
+      createCallExpressionStdLibKw(
+        'offsetPlane',
+        createLocalName(basePlaneName),
+        [createLabeledArg('offset', rightOffsetExpr)]
+      )
     )
   )
 

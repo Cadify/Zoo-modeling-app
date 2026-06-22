@@ -2359,7 +2359,7 @@ export const modelingMachineCommandConfig: StateMachineCommandSetConfig<
   },
   'Dim Distance': {
     description:
-      'Create two YZ station planes (one per selected body) for X-direction dimensioning.',
+      'Create two station planes (one per selected body) for X, Y, or Z direction dimensioning.',
     icon: 'dimension',
     needsReview: true,
     reviewValidation: createModelingCodemodReviewValidation(
@@ -2370,6 +2370,17 @@ export const modelingMachineCommandConfig: StateMachineCommandSetConfig<
         inputType: 'string',
         defaultValue: 'dimXLength',
         required: true,
+      },
+      axis: {
+        inputType: 'options',
+        options: [
+          { name: 'X', value: 'X' },
+          { name: 'Y', value: 'Y' },
+          { name: 'Z', value: 'Z' },
+        ],
+        defaultValue: 'X',
+        required: false,
+        hidden: true,
       },
       leftComponent: {
         inputType: 'selectionMixed',
