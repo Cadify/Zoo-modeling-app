@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import type { EventFrom, StateFrom } from 'xstate'
 import toast from 'react-hot-toast'
+import type { EventFrom, StateFrom } from 'xstate'
 
 import { showCadifyDimensionModal } from '@src/components/CadifyDimensionModal'
 import type { CustomIconName } from '@src/components/CustomIcon'
@@ -16,21 +16,16 @@ import {
   SKETCH_DEFAULT_PLANE_YZ,
   SKETCH_SELECTION_RGB_STR,
 } from '@src/lib/constants'
+import fsZds from '@src/lib/fs-zds'
+import { fsZdsConstants } from '@src/lib/fs-zds/constants'
 import type { HotkeySequence } from '@src/lib/hotkeys'
 import { isDesktop } from '@src/lib/isDesktop'
 import { buildFeatureTree, buildFeatureTreeCsv } from '@src/lib/operations'
-import fsZds from '@src/lib/fs-zds'
-import { fsZdsConstants } from '@src/lib/fs-zds/constants'
 import type { Project } from '@src/lib/project'
 import { getSelectedDefaultPlane, selectSketchPlane } from '@src/lib/selections'
 import type { ModuleType } from '@src/lib/wasm_lib_wrapper'
 import { withSiteBaseURL } from '@src/lib/withBaseURL'
 import type { modelingMachine } from '@src/machines/modelingMachine'
-import {
-  SystemIOMachineEvents,
-  type RequestedProjectFile,
-  type SystemIOActor,
-} from '@src/machines/systemIO/utils'
 import {
   isEditingExistingSketch,
   pipeHasCircle,
@@ -38,6 +33,11 @@ import {
 import type { Selections } from '@src/machines/modelingSharedTypes'
 import { isSketchBlockSelected } from '@src/machines/sketchSolve/sketchSolveImpl'
 import type { ConstraintToolName } from '@src/machines/sketchSolve/tools/constraintToolModel'
+import {
+  type RequestedProjectFile,
+  type SystemIOActor,
+  SystemIOMachineEvents,
+} from '@src/machines/systemIO/utils'
 import {
   MODE_MODELING_KEYMAP_SCOPE,
   MODE_SKETCHING_KEYMAP_SCOPE,
@@ -591,7 +591,11 @@ async function copyProjectToCadifyProjectAndOpen({
   )
 
   const requestedFiles: RequestedProjectFile[] = []
-  await collectProjectFilesRecursively(project.path, project.path, requestedFiles)
+  await collectProjectFilesRecursively(
+    project.path,
+    project.path,
+    requestedFiles
+  )
 
   if (requestedFiles.length === 0) {
     throw new Error('The current project does not contain files to copy.')
