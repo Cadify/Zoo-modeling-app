@@ -1,7 +1,7 @@
-import { useState } from 'react'
 import { CustomIcon } from '@src/components/CustomIcon'
 import { LayoutPanel, LayoutPanelHeader } from '@src/components/layout/Panel'
 import type { AreaTypeComponentProps } from '@src/lib/layout'
+import { useState } from 'react'
 
 type ViewType = 'front' | 'top' | 'right' | 'sheet'
 
@@ -20,7 +20,10 @@ export const SvgViewerPane = (props: AreaTypeComponentProps) => {
         title={props.layout.label}
         onClose={props.onClose}
       />
-      <SvgViewerPaneContents activeView={activeView} setActiveView={setActiveView} />
+      <SvgViewerPaneContents
+        activeView={activeView}
+        setActiveView={setActiveView}
+      />
     </LayoutPanel>
   )
 }
@@ -72,7 +75,10 @@ const SvgViewerPaneContents = ({
         <div className="w-full h-full flex flex-col items-center justify-center p-8">
           {activeView === 'sheet' ? (
             <>
-              <CustomIcon name="file" className="w-16 h-16 text-chalkboard-30 dark:text-chalkboard-70 mb-4" />
+              <CustomIcon
+                name="file"
+                className="w-16 h-16 text-chalkboard-30 dark:text-chalkboard-70 mb-4"
+              />
               <p className="text-chalkboard-70 dark:text-chalkboard-40 text-center">
                 Technical Drawing Sheet
               </p>
@@ -82,7 +88,10 @@ const SvgViewerPaneContents = ({
             </>
           ) : (
             <>
-              <CustomIcon name="file" className="w-16 h-16 text-chalkboard-30 dark:text-chalkboard-70 mb-4" />
+              <CustomIcon
+                name="file"
+                className="w-16 h-16 text-chalkboard-30 dark:text-chalkboard-70 mb-4"
+              />
               <p className="text-chalkboard-70 dark:text-chalkboard-40 text-center">
                 {activeView === 'front' && 'Front view'}
                 {activeView === 'top' && 'Top view'}

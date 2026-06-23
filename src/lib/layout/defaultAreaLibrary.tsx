@@ -61,19 +61,7 @@ function ModelingArea() {
 
   return (
     <div className="relative z-0 min-w-64 flex flex-col flex-1 items-center overflow-hidden">
-      <ConnectionStream
-        authToken={authToken}
-        sketchSolveStreamDimming={sketchSolveStreamDimming}
-        streamClassName={streamClassName || undefined}
-        streamLayers={engineSceneStreamLayers}
-        streamLayerProps={engineSceneContext}
-      />
-      <EngineSceneViewExtensionOverlay
-        extensions={engineSceneViewExtensions}
-        {...engineSceneContext}
-      />
-      <Toolbar /> 
-      
+
       {/* Tab bar */}
       <div className="relative z-20 w-full flex border-b border-chalkboard-30 dark:border-chalkboard-70 bg-chalkboard-10 dark:bg-chalkboard-90">
         <button
@@ -120,7 +108,9 @@ function ModelingArea() {
                   value={streamVisibilityPercent}
                   onChange={(e) => {
                     const nextVisibilityPercent = Number(e.target.value)
-                    setSketchSolveStreamDimming((100 - nextVisibilityPercent) / 100)
+                    setSketchSolveStreamDimming(
+                      (100 - nextVisibilityPercent) / 100
+                    )
                   }}
                   className="w-32 cursor-pointer"
                 />
