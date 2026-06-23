@@ -24,6 +24,7 @@ export enum DefaultLayoutPaneID {
   TTC = 'ttc',
   Variables = 'variables',
   Logs = 'logs',
+  SvgViewer = 'svg-viewer',
 }
 
 export function isDefaultLayoutPaneID(s: string): s is DefaultLayoutPaneID {
@@ -102,6 +103,13 @@ const primaryPane: Layout = {
       icon: 'bug',
       type: LayoutType.Simple,
       areaType: AreaType.Debug,
+    },
+    {
+      id: DefaultLayoutPaneID.SvgViewer,
+      label: 'Drawing Sheet',
+      type: LayoutType.Simple,
+      areaType: AreaType.SvgViewer,
+      icon: 'file',
     },
   ],
   actions: [

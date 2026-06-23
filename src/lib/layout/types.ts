@@ -12,6 +12,7 @@ export enum AreaType {
   Logs = 'logs',
   ModelingScene = 'modeling',
   Debug = 'debug',
+  SvgViewer = 'svgViewer',
 }
 
 export type AreaTypeId = string
