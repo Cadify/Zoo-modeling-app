@@ -18,6 +18,7 @@ import { type InstanceProps, create } from 'react-modal-promise'
 import { ActionButton } from '@src/components/ActionButton'
 import { CustomIcon } from '@src/components/CustomIcon'
 import type { KclManager } from '@src/lang/KclManager'
+import { isArray } from '@src/lib/utils'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -168,12 +169,12 @@ function findLengthPlanes(
     const fromPositionObject = axisValueFromPoint(planeValue?.position, index)
     if (fromPositionObject !== null) return fromPositionObject
 
-    if (Array.isArray(planeValue?.position)) {
+    if (isArray(planeValue?.position)) {
       const value = planeValue.position[index]
       if (typeof value === 'number') return value
     }
 
-    if (Array.isArray(planeValue?.origin)) {
+    if (isArray(planeValue?.origin)) {
       const value = planeValue.origin[index]
       if (typeof value === 'number') return value
     }
@@ -195,7 +196,7 @@ function findLengthPlanes(
       normalizeAxisVector(planeValue?.zAxis) ||
       normalizeAxisVector(planeValue?.z_axis)
     if (!zAxis) return false
-    const abs = zAxis.map((v) => Math.abs(v)) as [number, number, number]
+    const abs = zAxis.map((v) => Math.abs(v))
     const dominant = Math.max(...abs)
     const dominantIndex = abs.indexOf(dominant)
     return dominant >= 0.99 && dominantIndex === axisIndex
@@ -227,7 +228,7 @@ function findLengthPlanes(
             : typeof node.value?.value === 'number'
               ? node.value.value
               : NaN
-        if (isNaN(mm)) return null
+        if (Number.isNaN(mm)) return null
         const r: string =
           typeof node.raw === 'string' && node.raw ? node.raw : `${mm}mm`
         return { offsetMm: mm, raw: r }

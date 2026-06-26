@@ -19,21 +19,8 @@ import {
   createLocalName,
   createVariableDeclaration,
 } from '@src/lang/create'
-import { getVariableNameFromNodePath } from '@src/lang/queryAst'
 import type { PathToNode, Program } from '@src/lang/wasm'
 import type { ModuleType } from '@src/lib/wasm_lib_wrapper'
-import type { Selections } from '@src/machines/modelingSharedTypes'
-
-/** Safely extract the KCL variable name of the first selected artifact. */
-function extractVarName(
-  selections: Selections | undefined,
-  ast: Node<Program>,
-  wasmInstance: ModuleType
-): string | undefined {
-  const codeRef = selections?.graphSelections?.[0]?.codeRef
-  if (!codeRef) return undefined
-  return getVariableNameFromNodePath(codeRef.pathToNode, ast, wasmInstance)
-}
 
 /**
  * Inserts two YZ offset-plane declarations and a `dim::distance()` variable

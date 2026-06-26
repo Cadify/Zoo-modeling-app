@@ -4089,8 +4089,7 @@ function isSketchBlockOperationGroup(group: Operation[]): boolean {
   return (
     group.length > 0 &&
     group[0].type === 'GroupBegin' &&
-    (group[0] as Extract<Operation, { type: 'GroupBegin' }>).group.type ===
-      'SketchBlock'
+    group[0].group.type === 'SketchBlock'
   )
 }
 
@@ -4116,8 +4115,7 @@ function groupSketchBlockOperations(opList: NestedOpList): NestedOpList {
 
     if (
       item.type === 'GroupBegin' &&
-      (item as Extract<Operation, { type: 'GroupBegin' }>).group.type ===
-        'SketchBlock' &&
+      item.group.type === 'SketchBlock' &&
       depth === 0
     ) {
       current = [item]
