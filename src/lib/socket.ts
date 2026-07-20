@@ -6,15 +6,40 @@ export function Socket<T extends WebSocket>(
   urlOrPath: string,
   token: string
 ): Promise<T> {
-  const { promise, resolve } = promiseFactory<T>()
+  const { promise, resolve, reject } = promiseFactory<T>()
 
-  let ws
+  const connectionTarget =
+    urlOrPath.includes('ws:') || urlOrPath.includes('wss:')
+      ? urlOrPath
+      : withAPIBaseURL(urlOrPath)
 
-  if (urlOrPath.includes('ws:') || urlOrPath.includes('wss:')) {
-    ws = new WsClass(urlOrPath)
-  } else {
-    ws = new WsClass(withAPIBaseURL(urlOrPath))
+  const ws = new WsClass(connectionTarget)
+  let settled = false
+
+  const settleResolve = (socket: T) => {
+    if (settled) return
+    settled = true
+    clearTimeout(connectionTimeout)
+    resolve(socket)
   }
+
+  const settleReject = (error: Error) => {
+    if (settled) return
+    settled = true
+    clearTimeout(connectionTimeout)
+    reject(error)
+  }
+
+  const connectionTimeout = setTimeout(() => {
+    settleReject(
+      new Error(`WebSocket connection timeout for ${connectionTarget}`)
+    )
+    try {
+      ws.close()
+    } catch {
+      // No-op: best-effort cleanup.
+    }
+  }, 15_000)
 
   ws.addEventListener('open', () => {
     ws.send(
@@ -25,11 +50,24 @@ export function Socket<T extends WebSocket>(
         },
       })
     )
-    resolve(ws)
+    settleResolve(ws)
   })
 
-  ws.addEventListener('close', () => {
+  ws.addEventListener('error', () => {
+    settleReject(
+      new Error(`WebSocket failed to connect to ${connectionTarget}`)
+    )
+  })
+
+  ws.addEventListener('close', (event) => {
     console.log(urlOrPath, 'closed')
+    if (!settled) {
+      settleReject(
+        new Error(
+          `WebSocket closed before opening (code=${event.code}, reason=${event.reason || 'none'})`
+        )
+      )
+    }
   })
 
   return promise

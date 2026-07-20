@@ -127,6 +127,14 @@ export const processEnv = () => {
   return process.env
 }
 
+function normalizeWebSocketUrl(value: string | undefined): string | undefined {
+  if (!value) return undefined
+  const trimmed = value.trim()
+  if (!trimmed) return undefined
+  if (trimmed === 'undefined' || trimmed === 'null') return undefined
+  return trimmed
+}
+
 /**
  * This function will work in any runtime. Note that we shouldn't be using this for any values outside of the
  * EnvironmentVariables type. This is not going to replace process.env.
@@ -180,25 +188,33 @@ export default (): EnvironmentVariables => {
   if (zooApiBaseUrl && zooApiBaseUrl !== 'undefined') {
     API_URL = zooApiBaseUrl
   }
-  if (
-    env.VITE_KITTYCAD_WEBSOCKET_URL &&
-    env.VITE_KITTYCAD_WEBSOCKET_URL !== 'undefined'
-  ) {
-    KITTYCAD_WEBSOCKET_URL = env.VITE_KITTYCAD_WEBSOCKET_URL
+  const kittycadWebSocketUrlFromEnv = normalizeWebSocketUrl(
+    env.VITE_KITTYCAD_WEBSOCKET_URL
+  )
+  if (kittycadWebSocketUrlFromEnv) {
+    KITTYCAD_WEBSOCKET_URL = kittycadWebSocketUrlFromEnv
   }
-  if (
-    env.VITE_MLEPHANT_WEBSOCKET_URL &&
-    env.VITE_MLEPHANT_WEBSOCKET_URL !== 'undefined'
-  ) {
-    MLEPHANT_WEBSOCKET_URL = env.VITE_MLEPHANT_WEBSOCKET_URL
+
+  const mlephantWebSocketUrlFromEnv = normalizeWebSocketUrl(
+    env.VITE_MLEPHANT_WEBSOCKET_URL
+  )
+  if (mlephantWebSocketUrlFromEnv) {
+    MLEPHANT_WEBSOCKET_URL = mlephantWebSocketUrlFromEnv
   }
 
   // Allow the in-app settings to override local WebSocket URLs
-  if (environment.kittycadWebSocketUrl) {
-    KITTYCAD_WEBSOCKET_URL = environment.kittycadWebSocketUrl
+  const kittycadWebSocketUrlOverride = normalizeWebSocketUrl(
+    environment.kittycadWebSocketUrl
+  )
+  if (kittycadWebSocketUrlOverride) {
+    KITTYCAD_WEBSOCKET_URL = kittycadWebSocketUrlOverride
   }
-  if (environment.mlephantWebSocketUrl) {
-    MLEPHANT_WEBSOCKET_URL = environment.mlephantWebSocketUrl
+
+  const mlephantWebSocketUrlOverride = normalizeWebSocketUrl(
+    environment.mlephantWebSocketUrl
+  )
+  if (mlephantWebSocketUrlOverride) {
+    MLEPHANT_WEBSOCKET_URL = mlephantWebSocketUrlOverride
   }
 
   const environmentVariables: EnvironmentVariables = {

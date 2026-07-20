@@ -3,6 +3,8 @@ import toast from 'react-hot-toast'
 import type { EventFrom, StateFrom } from 'xstate'
 
 import { showCadifyDimensionModal } from '@src/components/CadifyDimensionModal'
+import { showCadifyMassketteBaseModal } from '@src/components/CadifyMassketteBaseModal'
+import { showCadifyMassketteStationsModal } from '@src/components/CadifyMassketteStationsModal'
 import type { CustomIconName } from '@src/components/CustomIcon'
 import { showFeatureTreeModal } from '@src/components/FeatureTreeModal'
 import { createLiteral } from '@src/lang/create'
@@ -1848,6 +1850,116 @@ export function buildToolbarConfig(
               links: [],
             },
             {
+              id: 'cadify-construct-masskette',
+              onClick: () =>
+                commands.send({
+                  type: 'Find and select command',
+                  data: {
+                    groupId: 'application',
+                    name: 'construct-masskette',
+                  },
+                }),
+              status: 'available',
+              title: 'Construct Masskette',
+              icon: 'dimension' as const,
+              description:
+                'Create station-based stackup scaffold files (stackup-x/y/z and assembly stations) in the current project.',
+              links: [],
+            },
+            {
+              id: 'cadify-masskette-base-x',
+              onClick: ({ modelingState }) => {
+                const { kclManager } = modelingState.context
+                showCadifyMassketteBaseModal({ kclManager, axis: 'X' }).catch(
+                  console.error
+                )
+              },
+              status: 'available',
+              title: 'Create X-Length Masskette Base',
+              icon: 'dimension' as const,
+              description:
+                'Create the start plane, end plane, and distance annotation scaffold for an X-direction masskette base.',
+              links: [],
+            },
+            {
+              id: 'cadify-masskette-base-y',
+              onClick: ({ modelingState }) => {
+                const { kclManager } = modelingState.context
+                showCadifyMassketteBaseModal({ kclManager, axis: 'Y' }).catch(
+                  console.error
+                )
+              },
+              status: 'available',
+              title: 'Create Y-Length Masskette Base',
+              icon: 'dimension' as const,
+              description:
+                'Create the start plane, end plane, and distance annotation scaffold for a Y-direction masskette base.',
+              links: [],
+            },
+            {
+              id: 'cadify-masskette-base-z',
+              onClick: ({ modelingState }) => {
+                const { kclManager } = modelingState.context
+                showCadifyMassketteBaseModal({ kclManager, axis: 'Z' }).catch(
+                  console.error
+                )
+              },
+              status: 'available',
+              title: 'Create Z-Length Masskette Base',
+              icon: 'dimension' as const,
+              description:
+                'Create the start plane, end plane, and distance annotation scaffold for a Z-direction masskette base.',
+              links: [],
+            },
+            {
+              id: 'cadify-masskette-stations-x',
+              onClick: ({ modelingState }) => {
+                const { kclManager } = modelingState.context
+                showCadifyMassketteStationsModal({
+                  kclManager,
+                  axis: 'X',
+                }).catch(console.error)
+              },
+              status: 'available',
+              title: 'Collect X-Direction Stations',
+              icon: 'plane' as const,
+              description:
+                'Collect start, end, and intermediate X-direction planes for a stack-up or masskette.',
+              links: [],
+            },
+            {
+              id: 'cadify-masskette-stations-y',
+              onClick: ({ modelingState }) => {
+                const { kclManager } = modelingState.context
+                showCadifyMassketteStationsModal({
+                  kclManager,
+                  axis: 'Y',
+                }).catch(console.error)
+              },
+              status: 'available',
+              title: 'Collect Y-Direction Stations',
+              icon: 'plane' as const,
+              description:
+                'Collect start, end, and intermediate Y-direction planes for a stack-up or masskette.',
+              links: [],
+            },
+            {
+              id: 'cadify-masskette-stations-z',
+              onClick: ({ modelingState }) => {
+                const { kclManager } = modelingState.context
+                showCadifyMassketteStationsModal({
+                  kclManager,
+                  axis: 'Z',
+                }).catch(console.error)
+              },
+              status: 'available',
+              title: 'Collect Z-Direction Stations',
+              icon: 'plane' as const,
+              description:
+                'Collect start, end, and intermediate Z-direction planes for a stack-up or masskette.',
+              links: [],
+            },
+            {
               id: 'cadify-dimension-x',
               onClick: () =>
                 commands.send({
@@ -1992,7 +2104,7 @@ export function buildToolbarConfig(
               title: 'Bolt hole center plane',
               icon: 'plane' as const,
               description:
-                'Pick a cylindrical or circular hole face in the 3D viewer, choose Top or Bottom, then name the plane. Creates a plane from the corresponding end surface.',
+                'Pick a circular face or edge in the 3D viewer, then name the plane. This creates a real plane variable from that selection.',
               links: [],
             },
             {

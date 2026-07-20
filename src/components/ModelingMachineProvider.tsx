@@ -1,5 +1,6 @@
 import { useAppState } from '@src/AppState'
 import { letEngineAnimateAndSyncCamAfter } from '@src/clientSideScene/CameraControls'
+import { showCadifyMassketteStationsModal } from '@src/components/CadifyMassketteStationsModal'
 import { useMenuListener } from '@src/hooks/useMenu'
 import { useSketchModeMenuEnableDisable } from '@src/hooks/useSketchModeMenuEnableDisable'
 import useModelingMachineCommands from '@src/hooks/useStateMachineCommands'
@@ -163,6 +164,26 @@ export const ModelingMachineProvider = ({
         type: 'Enter sketch',
         data: { forceNewSketch: true },
       })
+    } else if (data.menuLabel === 'Cadify.Construct masskette') {
+      commands.send({
+        type: 'Find and select command',
+        data: {
+          groupId: 'application',
+          name: 'construct-masskette',
+        },
+      })
+    } else if (data.menuLabel === 'Cadify.Collect X-direction stations') {
+      showCadifyMassketteStationsModal({ kclManager, axis: 'X' }).catch(
+        console.error
+      )
+    } else if (data.menuLabel === 'Cadify.Collect Y-direction stations') {
+      showCadifyMassketteStationsModal({ kclManager, axis: 'Y' }).catch(
+        console.error
+      )
+    } else if (data.menuLabel === 'Cadify.Collect Z-direction stations') {
+      showCadifyMassketteStationsModal({ kclManager, axis: 'Z' }).catch(
+        console.error
+      )
     }
   }
   useMenuListener(cb)

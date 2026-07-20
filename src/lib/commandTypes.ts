@@ -206,6 +206,12 @@ export type CommandArgumentConfig<
   | {
       inputType: 'selection'
       selectionTypes: CommandSelectionType[]
+      selectionPrompt?:
+        | string
+        | ((
+            commandBarContext: CommandBarContext,
+            machineContext?: C
+          ) => string | undefined)
       clearSelectionFirst?: boolean
       selectionFilter?: EntityType[]
       multiple: boolean

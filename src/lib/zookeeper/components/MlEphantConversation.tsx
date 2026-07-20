@@ -525,6 +525,8 @@ export const MlEphantConversationInput = (
         />
         <textarea
           {...noAutofillInputProps}
+          id="ml-ephant-conversation-input"
+          name="mlEphantConversationInput"
           data-testid="ml-ephant-conversation-input"
           onChange={(e) => setValue(e.target.value)}
           value={value}
@@ -700,7 +702,7 @@ export const MlEphantConversation = (props: MlEphantConversationProps) => {
   const shouldShowWelcomeMessage = isNonNullable(props.welcomeMessage)
 
   return (
-    <div className="relative">
+    <div className="relative h-full min-h-0">
       <div className="absolute inset-0">
         <div className="flex flex-col h-full">
           <div className="h-full flex flex-col justify-end overflow-auto relative">

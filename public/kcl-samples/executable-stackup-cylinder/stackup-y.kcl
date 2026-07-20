@@ -1,0 +1,26 @@
+// Executable stack-up for the principal Y axis (cross-width chain)
+// Fixed order: catalog inputs, design drivers, derived stations, derived part dimensions, asserts.
+
+@settings(kclVersion = 2.0)
+
+// Catalog inputs (standard parts)
+export leftWall = 8mm
+export rightWall = 8mm
+export glandBoss = 12mm
+
+// Design drivers
+export boreDiameter = 40mm
+export sideClearance = 2mm
+
+// Derived stations (running sums from the left outer face)
+export stationLeftOuter = 0mm
+export stationLeftBore = stationLeftOuter + leftWall + sideClearance
+export stationRightBore = stationLeftBore + boreDiameter
+export stationRightOuter = stationRightBore + sideClearance + rightWall
+
+// Derived part dimensions
+export envelopeWidth = stationRightOuter - stationLeftOuter
+export glandPocketWidth = boreDiameter + 2 * sideClearance
+
+// Closing dimension
+assert(envelopeWidth, isEqualTo = 60mm, error = "Y-axis envelope width drifted from spec")

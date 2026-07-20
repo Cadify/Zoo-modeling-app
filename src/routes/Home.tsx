@@ -329,6 +329,14 @@ const Home = () => {
           groupId: 'application',
         },
       })
+    } else if (data.menuLabel === 'Cadify.Construct masskette') {
+      commands.send({
+        type: 'Find and select command',
+        data: {
+          groupId: 'application',
+          name: 'construct-masskette',
+        },
+      })
     }
   }
   useMenuListener(cb)

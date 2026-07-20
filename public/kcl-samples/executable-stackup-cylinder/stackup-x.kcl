@@ -1,0 +1,31 @@
+// Executable stack-up for the principal X axis (hydraulic-cylinder style)
+// Fixed order: catalog inputs, design drivers, derived stations, derived part dimensions, asserts.
+
+@settings(kclVersion = 2.0)
+
+// Catalog inputs (standard parts)
+export rodEyeFront = 51mm
+export headCap = 12mm
+export pistonZone = 75mm
+export glandLength = 50mm
+export rodEyeRear = 51mm
+
+// Design drivers
+export stroke = 180mm
+export extension = 0mm
+export spacer = 23mm
+
+// Derived stations (running sums from the front pin center)
+export stationFrontPin = 0mm
+export stationHead = stationFrontPin + rodEyeFront + headCap
+export stationPistonFace = stationHead + pistonZone + extension
+export stationGland = stationPistonFace + stroke
+export stationRodExit = stationGland + glandLength + spacer
+export stationRearPin = stationRodExit + rodEyeRear
+
+// Derived part dimensions
+export tubeLength = pistonZone + stroke + glandLength
+export rodLength = stroke + glandLength + spacer
+
+// Closing dimension
+assert(stationRearPin, isEqualTo = 442mm, error = "X-axis pin-to-pin drifted from spec")

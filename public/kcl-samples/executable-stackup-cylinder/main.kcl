@@ -1,0 +1,26 @@
+// Executable Stack-up Cylinder
+// Demonstrates one stackup-<axis>.kcl file per principal axis.
+
+@settings(kclVersion = 2.0)
+
+import stationFrontPin, stationHead, stationPistonFace, stationGland, stationRodExit, stationRearPin from "stackup-x.kcl"
+import stationLeftOuter, stationLeftBore, stationRightBore, stationRightOuter from "stackup-y.kcl"
+import stationBottomOuter, stationBottomRodGuide, stationTopRodGuide, stationTopOuter from "stackup-z.kcl"
+
+// Principal-axis station planes.
+frontPinPlane = offsetPlane(YZ, offset = stationFrontPin)
+headPlane = offsetPlane(YZ, offset = stationHead)
+pistonFacePlane = offsetPlane(YZ, offset = stationPistonFace)
+glandPlane = offsetPlane(YZ, offset = stationGland)
+rodExitPlane = offsetPlane(YZ, offset = stationRodExit)
+rearPinPlane = offsetPlane(YZ, offset = stationRearPin)
+
+leftOuterPlane = offsetPlane(XZ, offset = stationLeftOuter)
+leftBorePlane = offsetPlane(XZ, offset = stationLeftBore)
+rightBorePlane = offsetPlane(XZ, offset = stationRightBore)
+rightOuterPlane = offsetPlane(XZ, offset = stationRightOuter)
+
+bottomOuterPlane = offsetPlane(XY, offset = stationBottomOuter)
+bottomRodGuidePlane = offsetPlane(XY, offset = stationBottomRodGuide)
+topRodGuidePlane = offsetPlane(XY, offset = stationTopRodGuide)
+topOuterPlane = offsetPlane(XY, offset = stationTopOuter)

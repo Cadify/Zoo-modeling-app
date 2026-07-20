@@ -388,7 +388,7 @@ export const DrawingSheet = ({ tableData }: { tableData?: TableData }) => {
             y="748.590"
             data-placeholder="Website"
           >
-            <tspan id="textbox_website_value" fill="#c00000">
+            <tspan data-cadify-field="textbox_website_value" fill="#c00000">
               {data.website}
             </tspan>
           </text>
@@ -421,7 +421,7 @@ export const DrawingSheet = ({ tableData }: { tableData?: TableData }) => {
             y="748.590"
             data-placeholder="Timestamp"
           >
-            <tspan id="textbox_timestamp_value" fill="#c00000">
+            <tspan data-cadify-field="textbox_timestamp_value" fill="#c00000">
               {data.timestamp}
             </tspan>
           </text>
@@ -454,7 +454,10 @@ export const DrawingSheet = ({ tableData }: { tableData?: TableData }) => {
             y="748.590"
             data-placeholder="Email address"
           >
-            <tspan id="textbox_email_address_value" fill="#c00000">
+            <tspan
+              data-cadify-field="textbox_email_address_value"
+              fill="#c00000"
+            >
               {data.emailAddress}
             </tspan>
           </text>
@@ -487,7 +490,7 @@ export const DrawingSheet = ({ tableData }: { tableData?: TableData }) => {
             y="748.590"
             data-placeholder="Scale"
           >
-            <tspan id="textbox_scale_value" fill="#c00000">
+            <tspan data-cadify-field="textbox_scale_value" fill="#c00000">
               {data.scale}
             </tspan>
           </text>
@@ -515,7 +518,7 @@ export const DrawingSheet = ({ tableData }: { tableData?: TableData }) => {
             pointerEvents="all"
           />
           <image
-            id="textbox_company_name_image"
+            data-cadify-field="textbox_company_name_image"
             x="385.500"
             y="779.590"
             width="255.100"
@@ -549,7 +552,7 @@ export const DrawingSheet = ({ tableData }: { tableData?: TableData }) => {
             y="782.590"
             data-placeholder="Product id"
           >
-            <tspan id="textbox_product_id_value" fill="#c00000">
+            <tspan data-cadify-field="textbox_product_id_value" fill="#c00000">
               {data.productId}
             </tspan>
           </text>
@@ -582,7 +585,10 @@ export const DrawingSheet = ({ tableData }: { tableData?: TableData }) => {
             y="782.590"
             data-placeholder="Document number"
           >
-            <tspan id="textbox_document_number_value" fill="#c00000">
+            <tspan
+              data-cadify-field="textbox_document_number_value"
+              fill="#c00000"
+            >
               {data.documentNumber}
             </tspan>
           </text>
@@ -615,7 +621,7 @@ export const DrawingSheet = ({ tableData }: { tableData?: TableData }) => {
             y="782.590"
             data-placeholder="Format"
           >
-            <tspan id="textbox_format_value" fill="#c00000">
+            <tspan data-cadify-field="textbox_format_value" fill="#c00000">
               {data.format}
             </tspan>
           </text>
@@ -650,7 +656,7 @@ export const DrawingSheet = ({ tableData }: { tableData?: TableData }) => {
             data-placeholder="Customer"
           >
             <tspan>Customer: </tspan>
-            <tspan id="textbox_customer_value" fill="#c00000">
+            <tspan data-cadify-field="textbox_customer_value" fill="#c00000">
               {data.customer}
             </tspan>
           </text>
@@ -682,7 +688,7 @@ export const DrawingSheet = ({ tableData }: { tableData?: TableData }) => {
             data-placeholder="Product"
           >
             <tspan>Product: </tspan>
-            <tspan id="textbox_product_value" fill="#c00000">
+            <tspan data-cadify-field="textbox_product_value" fill="#c00000">
               {data.product}
             </tspan>
           </text>
@@ -714,7 +720,7 @@ export const DrawingSheet = ({ tableData }: { tableData?: TableData }) => {
             data-placeholder="Drawing"
           >
             <tspan>Drawing: </tspan>
-            <tspan id="textbox_drawing_value" fill="#c00000">
+            <tspan data-cadify-field="textbox_drawing_value" fill="#c00000">
               {data.drawing}
             </tspan>
           </text>
@@ -746,7 +752,7 @@ export const DrawingSheet = ({ tableData }: { tableData?: TableData }) => {
             data-placeholder="Sheet"
           >
             <tspan>Side: </tspan>
-            <tspan id="textbox_sheet_value" fill="#c00000">
+            <tspan data-cadify-field="textbox_sheet_value" fill="#c00000">
               {data.sheet}
             </tspan>
           </text>

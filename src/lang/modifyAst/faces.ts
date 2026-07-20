@@ -876,59 +876,98 @@ export function getPlaneExprFromSelection({
 }): Error | { modifiedAst: Node<Program>; expr: Expr } {
   let modifiedAst = ast
 
-  const resolvedPlaneSelection = boltHoleMode
-    ? resolveBoltHolePlaneSelection(
-        plane,
-        artifactGraph,
-        planePosition ?? 'top'
-      )
-    : plane
-  if (err(resolvedPlaneSelection)) {
-    return resolvedPlaneSelection
-  }
-
   if (boltHoleMode) {
-    const holePlaneFace = createLocalName(
-      (planePosition ?? 'top') === 'top' ? 'END' : 'START'
-    )
+    const selection = plane.graphSelections[0]
+    if (!selection?.artifact) {
+      return new Error('No hole selection found')
+    }
 
-    const solidSelections = getSolidSelectionsFromFaceSelections(
-      resolvedPlaneSelection,
-      artifactGraph
-    )
-    const solidVars = getVariableExprsFromSelection(
-      solidSelections,
+    const bodyArtifact =
+      selection.artifact.type === 'sweep' ||
+      selection.artifact.type === 'compositeSolid'
+        ? selection.artifact
+        : selection.artifact.type === 'primitiveFace'
+          ? getArtifactOfTypes(
+              {
+                key: selection.artifact.solidId,
+                types: ['sweep', 'compositeSolid'],
+              },
+              artifactGraph
+            )
+          : getSweepFromSuspectedSweepSurface(selection.artifact.id, artifactGraph)
+
+    if (err(bodyArtifact)) {
+      return bodyArtifact
+    }
+
+    const bodySelection: Selections = {
+      graphSelections: [
+        {
+          artifact: bodyArtifact,
+          codeRef: bodyArtifact.codeRef,
+        },
+      ],
+      otherSelections: [],
+    }
+
+    const bodyExprs = getVariableExprsFromSelection(
+      bodySelection,
       artifactGraph,
       modifiedAst,
       wasmInstance,
       nodeToEdit,
       {
         lastChildLookup: true,
-        // Holes are often created by sweeps consumed by a later subtract.
-        // Allow resolving to the latest surviving body variable.
         artifactTypeFilter: ['sweep', 'compositeSolid'],
       }
     )
-    if (err(solidVars)) {
-      return solidVars
+    if (err(bodyExprs)) {
+      return bodyExprs
     }
 
-    let solidExpr = createVariableExpressionsArray(solidVars.exprs)
-    if (!solidExpr && solidVars.exprs.length === 1) {
-      solidExpr = solidVars.exprs[0]
-    }
-    if (!solidExpr) {
-      return new Error('Could not resolve the selected cylindrical body.')
+    const bodyExpr = createVariableExpressionsArray(bodyExprs.exprs)
+    if (!bodyExpr) {
+      return new Error('No body found for the selected hole')
     }
 
-    const planeOfExpr = createCallExpressionStdLibKw('planeOf', solidExpr, [
-      createLabeledArg('face', holePlaneFace),
+    const holeFace = createLocalName(
+      (planePosition ?? 'top') === 'top' ? 'END' : 'START'
+    )
+    const planeOfExpr = createCallExpressionStdLibKw('planeOf', bodyExpr, [
+      createLabeledArg('face', holeFace),
     ])
+    const planeVariableName = findUniqueName(
+      modifiedAst,
+      KCL_DEFAULT_CONSTANT_PREFIXES.PLANE
+    )
+    const variableIdentifierAst = createLocalName(planeVariableName)
+    insertVariableAndOffsetPathToNode(
+      {
+        valueAst: planeOfExpr,
+        valueText: '',
+        valueCalculated: '',
+        variableName: planeVariableName,
+        variableDeclarationAst: createVariableDeclaration(
+          planeVariableName,
+          planeOfExpr
+        ),
+        variableIdentifierAst,
+        insertIndex:
+          nodeToEdit && typeof nodeToEdit[1]?.[0] === 'number'
+            ? nodeToEdit[1][0]
+            : modifiedAst.body.length,
+      },
+      modifiedAst,
+      nodeToEdit
+    )
+
     return {
       modifiedAst,
-      expr: planeOfExpr,
+      expr: variableIdentifierAst,
     }
   }
+
+  const resolvedPlaneSelection = plane
 
   const enginePrimitives = getEnginePrimitiveFaceSelectionsFromSelection(
     resolvedPlaneSelection
@@ -1056,101 +1095,6 @@ export function getPlaneExprFromSelection({
   }
 
   return { modifiedAst, expr: planeExpr }
-}
-
-function resolveBoltHolePlaneSelection(
-  plane: Selections,
-  artifactGraph: ArtifactGraph,
-  planePosition: 'top' | 'bottom'
-): Selections | Error {
-  const selection = plane.graphSelections[0]
-  if (!selection?.artifact) {
-    return new Error('No hole selection found')
-  }
-
-  if (selection.artifact.type === 'edgeCut') {
-    return new Error(
-      'Bolt hole center plane requires selecting a cylindrical face or circular end face.'
-    )
-  }
-
-  if (selection.artifact.type === 'wall') {
-    const sweep = getArtifactOfTypes(
-      { key: selection.artifact.sweepId, types: ['sweep'] },
-      artifactGraph
-    )
-    if (err(sweep)) {
-      return sweep
-    }
-
-    const capSelection = getCapSelectionForPlanePosition(
-      sweep,
-      artifactGraph,
-      planePosition
-    )
-    if (err(capSelection)) {
-      return capSelection
-    }
-
-    return {
-      graphSelections: [capSelection],
-      otherSelections: plane.otherSelections,
-    }
-  }
-
-  if (selection.artifact.type === 'cap') {
-    const capSelection = getCapSelectionForPlanePosition(
-      selection.artifact,
-      artifactGraph,
-      planePosition
-    )
-    if (err(capSelection)) {
-      return capSelection
-    }
-
-    return {
-      graphSelections: [capSelection],
-      otherSelections: plane.otherSelections,
-    }
-  }
-
-  return plane
-}
-
-function getCapSelectionForPlanePosition(
-  artifact: Extract<Artifact, { type: 'cap' | 'sweep' }>,
-  artifactGraph: ArtifactGraph,
-  planePosition: 'top' | 'bottom'
-): Selection | Error {
-  const sweep =
-    artifact.type === 'sweep'
-      ? artifact
-      : getArtifactOfTypes(
-          { key: artifact.sweepId, types: ['sweep'] },
-          artifactGraph
-        )
-  if (err(sweep)) {
-    return sweep
-  }
-
-  const desiredCapSubType = planePosition === 'top' ? 'end' : 'start'
-  const caps = Array.from(
-    getArtifactsOfTypes(
-      { keys: sweep.surfaceIds, types: ['cap'] },
-      artifactGraph
-    ).values()
-  )
-  const chosenCap = caps.find((cap) => cap.subType === desiredCapSubType)
-  if (!chosenCap) {
-    return new Error(
-      `Couldn't find the ${planePosition} surface for the selected hole.`
-    )
-  }
-
-  return {
-    artifact: chosenCap,
-    codeRef: getFaceCodeRef(chosenCap) ?? chosenCap.faceCodeRef,
-  }
 }
 
 // Utilities

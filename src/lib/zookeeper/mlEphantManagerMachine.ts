@@ -613,6 +613,17 @@ export const mlEphantManagerMachine = setup({
         },
       })
     },
+    toastSetupError: ({ event }) => {
+      if (!('error' in event)) return
+      if (event.error === MlEphantSetupErrors.ConversationNotFound) return
+
+      if (isErr(event.error)) {
+        toast.error(`Zookeeper connection failed: ${event.error.message}`)
+        return
+      }
+
+      toast.error('Zookeeper connection failed.')
+    },
     handleAbruptClose: assign(({ event, context }) => {
       assertEvent(event, MlEphantManagerTransitions.AbruptClose)
       logZookeeperDisconnect('machine handling abrupt websocket close', {
@@ -1246,13 +1257,16 @@ export const mlEphantManagerMachine = setup({
             'clearCacheSetup',
           ],
         },
-        onError: {
-          target: MlEphantManagerStates.Setup,
-          actions: [
-            'reportSetupError',
-            assign(({ event, context }) => {
-              if (event.error === MlEphantSetupErrors.ConversationNotFound) {
-                // set the conversation Id to undefined to have the reenter make a new conversation id
+        onError: [
+          {
+            guard: ({ event }) =>
+              'error' in event &&
+              event.error === MlEphantSetupErrors.ConversationNotFound,
+            target: MlEphantManagerStates.Setup,
+            actions: [
+              'reportSetupError',
+              assign(({ context }) => {
+                // Set the conversation ID to undefined to force creation of a new conversation.
                 return {
                   abruptlyClosed: false,
                   conversation: undefined,
@@ -1266,21 +1280,32 @@ export const mlEphantManagerMachine = setup({
                       context.cachedSetup?.activeExchangeStartedAt,
                   },
                 }
-              }
-
-              // otherwise keep the same one
-              return {
+              }),
+            ],
+            reenter: true,
+          },
+          {
+            target: S.Await,
+            actions: [
+              'reportSetupError',
+              'toastSetupError',
+              assign(({ context }) => ({
+                abruptlyClosed: true,
+                conversation: undefined,
+                conversationId: undefined,
+                lastMessageId: undefined,
+                lastMessageType: undefined,
                 cachedSetup: {
                   refParentSend: context.cachedSetup?.refParentSend,
                   conversationId: context.cachedSetup?.conversationId,
                   activeExchangeStartedAt:
                     context.cachedSetup?.activeExchangeStartedAt,
                 },
-              }
-            }),
-          ],
-          reenter: true,
-        },
+                awaitingResponse: false,
+              })),
+            ],
+          },
+        ],
       },
       on: {
         ...transitions([MlEphantManagerTransitions.ConversationClose]),

@@ -1,0 +1,26 @@
+// Executable stack-up for the principal Z axis (height chain)
+// Fixed order: catalog inputs, design drivers, derived stations, derived part dimensions, asserts.
+
+@settings(kclVersion = 2.0)
+
+// Catalog inputs (standard parts)
+export basePad = 10mm
+export topPad = 10mm
+export sealLand = 6mm
+
+// Design drivers
+export rodDiameter = 20mm
+export radialClearance = 1mm
+
+// Derived stations (running sums from the bottom outer face)
+export stationBottomOuter = 0mm
+export stationBottomRodGuide = stationBottomOuter + basePad + radialClearance
+export stationTopRodGuide = stationBottomRodGuide + rodDiameter
+export stationTopOuter = stationTopRodGuide + radialClearance + topPad
+
+// Derived part dimensions
+export envelopeHeight = stationTopOuter - stationBottomOuter
+export glandInnerHeight = rodDiameter + 2 * radialClearance
+
+// Closing dimension
+assert(envelopeHeight, isEqualTo = 42mm, error = "Z-axis envelope height drifted from spec")

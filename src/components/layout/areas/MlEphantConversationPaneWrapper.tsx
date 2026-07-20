@@ -106,8 +106,8 @@ function MlEphantConversationPaneInner(props: AreaTypeComponentProps) {
     }
 
     Object.entries(textboxValueById).forEach(([textboxId, value]) => {
-      const textboxText = document.getElementById(
-        textboxId
+      const textboxText = document.querySelector(
+        `[data-cadify-field="${textboxId}"]`
       ) as SVGTSpanElement | null
 
       if (textboxText) {
@@ -115,8 +115,8 @@ function MlEphantConversationPaneInner(props: AreaTypeComponentProps) {
       }
     })
 
-    const companyImageElement = document.getElementById(
-      'textbox_company_name_image'
+    const companyImageElement = document.querySelector(
+      '[data-cadify-field="textbox_company_name_image"]'
     ) as SVGImageElement | null
 
     if (companyImageElement) {
@@ -212,7 +212,7 @@ function MlEphantConversationPaneInner(props: AreaTypeComponentProps) {
     <LayoutPanel
       title={props.layout.label}
       id={`${props.layout.id}-pane`}
-      className="border-none flex flex-col"
+      className="border-none"
     >
       <LayoutPanelHeader
         id={props.layout.id}
@@ -221,304 +221,307 @@ function MlEphantConversationPaneInner(props: AreaTypeComponentProps) {
         onClose={props.onClose}
         Menu={MlEphantConversationMenu}
       />
+      <div className="min-h-0 flex flex-col overflow-hidden">
+        {/* Tab bar */}
+        <div className="relative z-20 flex border-b border-chalkboard-30 dark:border-chalkboard-70 bg-chalkboard-10 dark:bg-chalkboard-90">
+          <button
+            onClick={() => setActiveTab('conversation')}
+            className={`px-4 py-2 text-sm font-medium transition-colors ${
+              activeTab === 'conversation'
+                ? 'border-b-2 border-primary text-primary dark:text-primary'
+                : 'text-chalkboard-70 dark:text-chalkboard-40 hover:text-chalkboard-90 dark:hover:text-chalkboard-10'
+            }`}
+          >
+            Conversation
+          </button>
+          <button
+            onClick={() => setActiveTab('cadify')}
+            className={`px-4 py-2 text-sm font-medium transition-colors ${
+              activeTab === 'cadify'
+                ? 'border-b-2 border-primary text-primary dark:text-primary'
+                : 'text-chalkboard-70 dark:text-chalkboard-40 hover:text-chalkboard-90 dark:hover:text-chalkboard-10'
+            }`}
+          >
+            Cadify Drawing
+          </button>
+        </div>
 
-      {/* Tab bar */}
-      <div className="relative z-20 flex border-b border-chalkboard-30 dark:border-chalkboard-70 bg-chalkboard-10 dark:bg-chalkboard-90">
-        <button
-          onClick={() => setActiveTab('conversation')}
-          className={`px-4 py-2 text-sm font-medium transition-colors ${
-            activeTab === 'conversation'
-              ? 'border-b-2 border-primary text-primary dark:text-primary'
-              : 'text-chalkboard-70 dark:text-chalkboard-40 hover:text-chalkboard-90 dark:hover:text-chalkboard-10'
-          }`}
-        >
-          Conversation
-        </button>
-        <button
-          onClick={() => setActiveTab('cadify')}
-          className={`px-4 py-2 text-sm font-medium transition-colors ${
-            activeTab === 'cadify'
-              ? 'border-b-2 border-primary text-primary dark:text-primary'
-              : 'text-chalkboard-70 dark:text-chalkboard-40 hover:text-chalkboard-90 dark:hover:text-chalkboard-10'
-          }`}
-        >
-          Cadify Drawing
-        </button>
-      </div>
+        {/* Content area */}
+        <div className="flex-1 min-h-0 overflow-hidden">
+          {activeTab === 'conversation' ? (
+            <div className="h-full min-h-0">
+              <MlEphantConversationPane
+                {...{
+                  mlEphantManagerActor: mlEphantManagerActor,
+                  systemIOActor,
+                  kclManager,
+                  contextModeling,
+                  sendModeling,
+                  sendBillingUpdate: () => {
+                    billing.send({
+                      type: BillingTransition.Update,
+                      apiToken: token,
+                    })
+                  },
+                  sendBillingUsageStarted: () => {
+                    billing.send({
+                      type: BillingTransition.UsageStarted,
+                    })
+                  },
+                  sendBillingUsageEnded: () => {
+                    billing.send({
+                      type: BillingTransition.UsageEnded,
+                    })
+                  },
+                  theProject: theProject.current,
+                  loaderFile,
+                  settings: settingsValues,
+                  user,
+                  showMakeathonAnnouncement,
+                  onMlCopilotModeChange: (mode) => {
+                    settings.actor.send({
+                      type: 'set.app.zookeeperMode',
+                      data: { level: 'project', value: mode },
+                    })
+                  },
+                }}
+              />
+            </div>
+          ) : (
+            <div className="w-full h-full flex flex-col bg-chalkboard-5 dark:bg-chalkboard-100 overflow-auto p-6">
+              <div className="flex gap-6 h-full">
+                <div className="w-full flex-1 min-w-0">
+                  <h3 className="text-lg font-semibold text-chalkboard-90 dark:text-chalkboard-10 mb-6">
+                    Drawing Information
+                  </h3>
 
-      {/* Content area */}
-      <div className="flex-1 overflow-hidden">
-        {activeTab === 'conversation' ? (
-          <MlEphantConversationPane
-            {...{
-              mlEphantManagerActor: mlEphantManagerActor,
-              systemIOActor,
-              kclManager,
-              contextModeling,
-              sendModeling,
-              sendBillingUpdate: () => {
-                billing.send({
-                  type: BillingTransition.Update,
-                  apiToken: token,
-                })
-              },
-              sendBillingUsageStarted: () => {
-                billing.send({
-                  type: BillingTransition.UsageStarted,
-                })
-              },
-              sendBillingUsageEnded: () => {
-                billing.send({
-                  type: BillingTransition.UsageEnded,
-                })
-              },
-              theProject: theProject.current,
-              loaderFile,
-              settings: settingsValues,
-              user,
-              showMakeathonAnnouncement,
-              onMlCopilotModeChange: (mode) => {
-                settings.actor.send({
-                  type: 'set.app.zookeeperMode',
-                  data: { level: 'project', value: mode },
-                })
-              },
-            }}
-          />
-        ) : (
-          <div className="w-full h-full flex flex-col bg-chalkboard-5 dark:bg-chalkboard-100 overflow-auto p-6">
-            <div className="flex gap-6 h-full">
-              <div className="w-full flex-1 min-w-0">
-                <h3 className="text-lg font-semibold text-chalkboard-90 dark:text-chalkboard-10 mb-6">
-                  Drawing Information
-                </h3>
-
-                <div className="space-y-4 mb-6 max-h-96 overflow-y-auto">
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => setIsImageDialogOpen(true)}
-                      className="w-full px-3 py-2 border border-chalkboard-30 dark:border-chalkboard-70 rounded bg-white dark:bg-chalkboard-90 text-chalkboard-90 dark:text-chalkboard-10 text-left"
-                    >
-                      {companyImageDataUrl
-                        ? 'Change company image'
-                        : 'Select company image'}
-                    </button>
-                    {imageSelectionError && (
-                      <p className="mt-2 text-xs text-destroy-80">
-                        {imageSelectionError}
-                      </p>
-                    )}
-                    {isImageDialogOpen && (
-                      <dialog
-                        open
-                        className="w-full max-w-md p-4 rounded border border-chalkboard-30 dark:border-chalkboard-70 bg-chalkboard-5 dark:bg-chalkboard-100"
+                  <div className="space-y-4 mb-6 max-h-96 overflow-y-auto">
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => setIsImageDialogOpen(true)}
+                        className="w-full px-3 py-2 border border-chalkboard-30 dark:border-chalkboard-70 rounded bg-white dark:bg-chalkboard-90 text-chalkboard-90 dark:text-chalkboard-10 text-left"
                       >
-                        <form method="dialog" className="space-y-3">
-                          <p className="text-sm font-medium text-chalkboard-90 dark:text-chalkboard-10">
-                            Select company image
-                          </p>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={handleCompanyImageSelect}
-                            className="w-full text-sm text-chalkboard-80 dark:text-chalkboard-20"
-                          />
-                          <p className="text-xs text-chalkboard-60 dark:text-chalkboard-40">
-                            Maximum file size: 5MB
-                          </p>
-                          <div className="flex justify-end">
-                            <button
-                              type="button"
-                              onClick={() => setIsImageDialogOpen(false)}
-                              className="px-3 py-1.5 rounded border border-chalkboard-30 dark:border-chalkboard-70"
-                            >
-                              Close
-                            </button>
-                          </div>
-                        </form>
-                      </dialog>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-chalkboard-70 dark:text-chalkboard-40 mb-1">
-                      Website
-                    </label>
-                    <input
-                      type="text"
-                      value={cadifyFormData.website}
-                      onChange={(e) =>
-                        updateCadifyFormData('website', e.target.value)
-                      }
-                      className="w-full px-3 py-2 border border-chalkboard-30 dark:border-chalkboard-70 rounded bg-white dark:bg-chalkboard-90 text-chalkboard-90 dark:text-chalkboard-10"
-                      placeholder="Enter website"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-chalkboard-70 dark:text-chalkboard-40 mb-1">
-                      Email Address
-                    </label>
-                    <input
-                      type="email"
-                      value={cadifyFormData.emailAddress}
-                      onChange={(e) =>
-                        updateCadifyFormData('emailAddress', e.target.value)
-                      }
-                      className="w-full px-3 py-2 border border-chalkboard-30 dark:border-chalkboard-70 rounded bg-white dark:bg-chalkboard-90 text-chalkboard-90 dark:text-chalkboard-10"
-                      placeholder="Enter email address"
-                    />
-                  </div>
-
-                  <div>
-                    <span className="block text-sm font-medium text-chalkboard-70 dark:text-chalkboard-40 mb-1">
-                      Scale
-                    </span>
-                    <div className="flex flex-wrap gap-3">
-                      {(['1', '2', '5', '10', '20'] as const).map((value) => (
-                        <label
-                          key={value}
-                          className="inline-flex items-center gap-1.5 text-sm text-chalkboard-80 dark:text-chalkboard-20"
+                        {companyImageDataUrl
+                          ? 'Change company image'
+                          : 'Select company image'}
+                      </button>
+                      {imageSelectionError && (
+                        <p className="mt-2 text-xs text-destroy-80">
+                          {imageSelectionError}
+                        </p>
+                      )}
+                      {isImageDialogOpen && (
+                        <dialog
+                          open
+                          className="w-full max-w-md p-4 rounded border border-chalkboard-30 dark:border-chalkboard-70 bg-chalkboard-5 dark:bg-chalkboard-100"
                         >
-                          <input
-                            type="radio"
-                            name="cadify-scale"
-                            value={value}
-                            checked={scaleDenominator === value}
-                            onChange={() => setScaleDenominator(value)}
-                          />
-                          {value}
-                        </label>
-                      ))}
+                          <form method="dialog" className="space-y-3">
+                            <p className="text-sm font-medium text-chalkboard-90 dark:text-chalkboard-10">
+                              Select company image
+                            </p>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={handleCompanyImageSelect}
+                              className="w-full text-sm text-chalkboard-80 dark:text-chalkboard-20"
+                            />
+                            <p className="text-xs text-chalkboard-60 dark:text-chalkboard-40">
+                              Maximum file size: 5MB
+                            </p>
+                            <div className="flex justify-end">
+                              <button
+                                type="button"
+                                onClick={() => setIsImageDialogOpen(false)}
+                                className="px-3 py-1.5 rounded border border-chalkboard-30 dark:border-chalkboard-70"
+                              >
+                                Close
+                              </button>
+                            </div>
+                          </form>
+                        </dialog>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-chalkboard-70 dark:text-chalkboard-40 mb-1">
+                        Website
+                      </label>
+                      <input
+                        type="text"
+                        value={cadifyFormData.website}
+                        onChange={(e) =>
+                          updateCadifyFormData('website', e.target.value)
+                        }
+                        className="w-full px-3 py-2 border border-chalkboard-30 dark:border-chalkboard-70 rounded bg-white dark:bg-chalkboard-90 text-chalkboard-90 dark:text-chalkboard-10"
+                        placeholder="Enter website"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-chalkboard-70 dark:text-chalkboard-40 mb-1">
+                        Email Address
+                      </label>
+                      <input
+                        type="email"
+                        value={cadifyFormData.emailAddress}
+                        onChange={(e) =>
+                          updateCadifyFormData('emailAddress', e.target.value)
+                        }
+                        className="w-full px-3 py-2 border border-chalkboard-30 dark:border-chalkboard-70 rounded bg-white dark:bg-chalkboard-90 text-chalkboard-90 dark:text-chalkboard-10"
+                        placeholder="Enter email address"
+                      />
+                    </div>
+
+                    <div>
+                      <span className="block text-sm font-medium text-chalkboard-70 dark:text-chalkboard-40 mb-1">
+                        Scale
+                      </span>
+                      <div className="flex flex-wrap gap-3">
+                        {(['1', '2', '5', '10', '20'] as const).map((value) => (
+                          <label
+                            key={value}
+                            className="inline-flex items-center gap-1.5 text-sm text-chalkboard-80 dark:text-chalkboard-20"
+                          >
+                            <input
+                              type="radio"
+                              name="cadify-scale"
+                              value={value}
+                              checked={scaleDenominator === value}
+                              onChange={() => setScaleDenominator(value)}
+                            />
+                            {value}
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-chalkboard-70 dark:text-chalkboard-40 mb-1">
+                        Product ID
+                      </label>
+                      <input
+                        type="text"
+                        value={cadifyFormData.productId}
+                        onChange={(e) =>
+                          updateCadifyFormData('productId', e.target.value)
+                        }
+                        className="w-full px-3 py-2 border border-chalkboard-30 dark:border-chalkboard-70 rounded bg-white dark:bg-chalkboard-90 text-chalkboard-90 dark:text-chalkboard-10"
+                        placeholder="Enter product ID"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-chalkboard-70 dark:text-chalkboard-40 mb-1">
+                        Document Nbr
+                      </label>
+                      <input
+                        type="text"
+                        value={cadifyFormData.documentNumber}
+                        onChange={(e) =>
+                          updateCadifyFormData('documentNumber', e.target.value)
+                        }
+                        className="w-full px-3 py-2 border border-chalkboard-30 dark:border-chalkboard-70 rounded bg-white dark:bg-chalkboard-90 text-chalkboard-90 dark:text-chalkboard-10"
+                        placeholder="Enter document number"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-chalkboard-70 dark:text-chalkboard-40 mb-1">
+                        Format
+                      </label>
+                      <input
+                        type="text"
+                        value={cadifyFormData.format}
+                        onChange={(e) =>
+                          updateCadifyFormData('format', e.target.value)
+                        }
+                        className="w-full px-3 py-2 border border-chalkboard-30 dark:border-chalkboard-70 rounded bg-white dark:bg-chalkboard-90 text-chalkboard-90 dark:text-chalkboard-10"
+                        placeholder="Enter format"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-chalkboard-70 dark:text-chalkboard-40 mb-1">
+                        Customer name
+                      </label>
+                      <input
+                        type="text"
+                        value={cadifyFormData.customerName}
+                        onChange={(e) =>
+                          updateCadifyFormData('customerName', e.target.value)
+                        }
+                        className="w-full px-3 py-2 border border-chalkboard-30 dark:border-chalkboard-70 rounded bg-white dark:bg-chalkboard-90 text-chalkboard-90 dark:text-chalkboard-10"
+                        placeholder="Enter customer name"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-chalkboard-70 dark:text-chalkboard-40 mb-1">
+                        Product name
+                      </label>
+                      <input
+                        type="text"
+                        value={cadifyFormData.productName}
+                        onChange={(e) =>
+                          updateCadifyFormData('productName', e.target.value)
+                        }
+                        className="w-full px-3 py-2 border border-chalkboard-30 dark:border-chalkboard-70 rounded bg-white dark:bg-chalkboard-90 text-chalkboard-90 dark:text-chalkboard-10"
+                        placeholder="Enter product name"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-chalkboard-70 dark:text-chalkboard-40 mb-1">
+                        Drawing name
+                      </label>
+                      <input
+                        type="text"
+                        value={cadifyFormData.drawingName}
+                        onChange={(e) =>
+                          updateCadifyFormData('drawingName', e.target.value)
+                        }
+                        className="w-full px-3 py-2 border border-chalkboard-30 dark:border-chalkboard-70 rounded bg-white dark:bg-chalkboard-90 text-chalkboard-90 dark:text-chalkboard-10"
+                        placeholder="Enter drawing name"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-chalkboard-70 dark:text-chalkboard-40 mb-1">
+                        Sheet name
+                      </label>
+                      <input
+                        type="text"
+                        value={cadifyFormData.sheetName}
+                        onChange={(e) =>
+                          updateCadifyFormData('sheetName', e.target.value)
+                        }
+                        className="w-full px-3 py-2 border border-chalkboard-30 dark:border-chalkboard-70 rounded bg-white dark:bg-chalkboard-90 text-chalkboard-90 dark:text-chalkboard-10"
+                        placeholder="Enter sheet name"
+                      />
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-chalkboard-70 dark:text-chalkboard-40 mb-1">
-                      Product ID
-                    </label>
-                    <input
-                      type="text"
-                      value={cadifyFormData.productId}
-                      onChange={(e) =>
-                        updateCadifyFormData('productId', e.target.value)
-                      }
-                      className="w-full px-3 py-2 border border-chalkboard-30 dark:border-chalkboard-70 rounded bg-white dark:bg-chalkboard-90 text-chalkboard-90 dark:text-chalkboard-10"
-                      placeholder="Enter product ID"
-                    />
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={handleCadifyUpdateClick}
+                      className="flex-1 px-4 py-2 bg-chalkboard-70 dark:bg-chalkboard-40 text-chalkboard-10 dark:text-chalkboard-100 rounded font-medium hover:opacity-90 transition-opacity"
+                    >
+                      Update
+                    </button>
+                    <button
+                      type="button"
+                      className="flex-1 px-4 py-2 bg-primary text-chalkboard-10 rounded font-medium hover:opacity-90 transition-opacity"
+                    >
+                      Generate
+                    </button>
                   </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-chalkboard-70 dark:text-chalkboard-40 mb-1">
-                      Document Nbr
-                    </label>
-                    <input
-                      type="text"
-                      value={cadifyFormData.documentNumber}
-                      onChange={(e) =>
-                        updateCadifyFormData('documentNumber', e.target.value)
-                      }
-                      className="w-full px-3 py-2 border border-chalkboard-30 dark:border-chalkboard-70 rounded bg-white dark:bg-chalkboard-90 text-chalkboard-90 dark:text-chalkboard-10"
-                      placeholder="Enter document number"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-chalkboard-70 dark:text-chalkboard-40 mb-1">
-                      Format
-                    </label>
-                    <input
-                      type="text"
-                      value={cadifyFormData.format}
-                      onChange={(e) =>
-                        updateCadifyFormData('format', e.target.value)
-                      }
-                      className="w-full px-3 py-2 border border-chalkboard-30 dark:border-chalkboard-70 rounded bg-white dark:bg-chalkboard-90 text-chalkboard-90 dark:text-chalkboard-10"
-                      placeholder="Enter format"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-chalkboard-70 dark:text-chalkboard-40 mb-1">
-                      Customer name
-                    </label>
-                    <input
-                      type="text"
-                      value={cadifyFormData.customerName}
-                      onChange={(e) =>
-                        updateCadifyFormData('customerName', e.target.value)
-                      }
-                      className="w-full px-3 py-2 border border-chalkboard-30 dark:border-chalkboard-70 rounded bg-white dark:bg-chalkboard-90 text-chalkboard-90 dark:text-chalkboard-10"
-                      placeholder="Enter customer name"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-chalkboard-70 dark:text-chalkboard-40 mb-1">
-                      Product name
-                    </label>
-                    <input
-                      type="text"
-                      value={cadifyFormData.productName}
-                      onChange={(e) =>
-                        updateCadifyFormData('productName', e.target.value)
-                      }
-                      className="w-full px-3 py-2 border border-chalkboard-30 dark:border-chalkboard-70 rounded bg-white dark:bg-chalkboard-90 text-chalkboard-90 dark:text-chalkboard-10"
-                      placeholder="Enter product name"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-chalkboard-70 dark:text-chalkboard-40 mb-1">
-                      Drawing name
-                    </label>
-                    <input
-                      type="text"
-                      value={cadifyFormData.drawingName}
-                      onChange={(e) =>
-                        updateCadifyFormData('drawingName', e.target.value)
-                      }
-                      className="w-full px-3 py-2 border border-chalkboard-30 dark:border-chalkboard-70 rounded bg-white dark:bg-chalkboard-90 text-chalkboard-90 dark:text-chalkboard-10"
-                      placeholder="Enter drawing name"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-chalkboard-70 dark:text-chalkboard-40 mb-1">
-                      Sheet name
-                    </label>
-                    <input
-                      type="text"
-                      value={cadifyFormData.sheetName}
-                      onChange={(e) =>
-                        updateCadifyFormData('sheetName', e.target.value)
-                      }
-                      className="w-full px-3 py-2 border border-chalkboard-30 dark:border-chalkboard-70 rounded bg-white dark:bg-chalkboard-90 text-chalkboard-90 dark:text-chalkboard-10"
-                      placeholder="Enter sheet name"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={handleCadifyUpdateClick}
-                    className="flex-1 px-4 py-2 bg-chalkboard-70 dark:bg-chalkboard-40 text-chalkboard-10 dark:text-chalkboard-100 rounded font-medium hover:opacity-90 transition-opacity"
-                  >
-                    Update
-                  </button>
-                  <button
-                    type="button"
-                    className="flex-1 px-4 py-2 bg-primary text-chalkboard-10 rounded font-medium hover:opacity-90 transition-opacity"
-                  >
-                    Generate
-                  </button>
                 </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </LayoutPanel>
   )

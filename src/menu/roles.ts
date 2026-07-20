@@ -5,6 +5,7 @@ import type { Menu, MenuItemConstructorOptions } from 'electron'
 type HeaderLabel =
   | 'File'
   | 'Edit'
+  | 'Cadify'
   | 'Options'
   | 'Window'
   | 'Utility'
@@ -96,6 +97,12 @@ type DesignRoleLabel =
   | 'Chamfer'
   | 'Shell'
 
+type CadifyRoleLabel =
+  | 'Construct Masskette'
+  | 'Collect X-Direction Stations'
+  | 'Collect Y-Direction Stations'
+  | 'Collect Z-Direction Stations'
+
 // Only export the union of all the internal types since they are all labels
 // The internal types are only for readability within the file
 export type ZooLabel =
@@ -105,6 +112,7 @@ export type ZooLabel =
   | HelpRoleLabel
   | ViewRoleLabel
   | DesignRoleLabel
+  | CadifyRoleLabel
 
 // Extend the interface with additional custom properties
 export interface ZooMenuItemConstructorOptions

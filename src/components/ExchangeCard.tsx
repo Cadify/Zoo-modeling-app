@@ -376,6 +376,7 @@ export const ResponsesCard = (props: ResponsesCardProp) => {
   const deltasAggregatedMarkdown = useMemo(() => {
     return props.deltasAggregated !== '' ? (
       <MarkdownText
+        key="delta-aggregated"
         text={props.deltasAggregated}
         className="whitespace-normal"
       />

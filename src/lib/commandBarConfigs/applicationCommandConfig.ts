@@ -438,6 +438,188 @@ export function createApplicationCommands({
     },
   }
 
+  const constructMassketteCommand: Command = {
+    name: 'construct-masskette',
+    displayName: 'Construct Masskette',
+    description:
+      'Create station-based stackup scaffold files (stackup-x/y/z and station planes) in the current project.',
+    needsReview: false,
+    icon: 'make',
+    groupId: 'application',
+    onSubmit: (data) => {
+      const currentProjectName = app.project?.name
+      if (!currentProjectName) {
+        toast.error('Open a project before constructing a Masskette scaffold.')
+        return
+      }
+
+      const baseSubdirectoryName =
+        typeof data?.subdirectoryName === 'string' &&
+        data.subdirectoryName.trim().length > 0
+          ? data.subdirectoryName.trim()
+          : 'masskette'
+
+      const firstLevelDirectories = getAllSubDirectoriesAtProjectRoot(
+        app.systemIOActor.getSnapshot().context,
+        { projectFolderName: currentProjectName }
+      )
+      const uniqueSubDirectoryName = getUniqueProjectName(
+        baseSubdirectoryName,
+        firstLevelDirectories
+      )
+
+      const nestedProjectName = joinOSPaths(
+        currentProjectName,
+        uniqueSubDirectoryName
+      )
+
+      const files: RequestedKCLFile[] = [
+        {
+          requestedProjectName: nestedProjectName,
+          requestedFileName: 'stackup-x.kcl',
+          requestedCode: `// X-axis executable stack-up (Masskette)
+@settings(kclVersion = 2.0)
+
+// Catalog inputs (fixed)
+export xCatalogA = 51mm
+export xCatalogB = 12mm
+export xCatalogC = 75mm
+export xCatalogD = 50mm
+export xCatalogE = 51mm
+
+// Design drivers
+export xDriverStroke = 180mm
+export xDriverExtension = 0mm
+export xDriverSpacer = 23mm
+
+// Derived stations (running sums from datum)
+export stationX0 = 0mm
+export stationX1 = stationX0 + xCatalogA + xCatalogB
+export stationX2 = stationX1 + xCatalogC + xDriverExtension
+export stationX3 = stationX2 + xDriverStroke
+export stationX4 = stationX3 + xCatalogD + xDriverSpacer
+export stationX5 = stationX4 + xCatalogE
+
+// Derived part dimensions
+export tubeLengthX = xCatalogC + xDriverStroke + xCatalogD
+export rodLengthX = xDriverStroke + xCatalogD + xDriverSpacer
+
+// Closing dimension
+assert(stationX5, isEqualTo = 442mm, error = "X-axis closing dimension drifted")
+`,
+        },
+        {
+          requestedProjectName: nestedProjectName,
+          requestedFileName: 'stackup-y.kcl',
+          requestedCode: `// Y-axis executable stack-up (Masskette)
+@settings(kclVersion = 2.0)
+
+// Catalog inputs (fixed)
+export yCatalogLeftWall = 8mm
+export yCatalogRightWall = 8mm
+
+// Design drivers
+export yDriverBore = 40mm
+export yDriverClearance = 2mm
+
+// Derived stations (running sums from datum)
+export stationY0 = 0mm
+export stationY1 = stationY0 + yCatalogLeftWall + yDriverClearance
+export stationY2 = stationY1 + yDriverBore
+export stationY3 = stationY2 + yDriverClearance + yCatalogRightWall
+
+// Derived part dimensions
+export envelopeWidthY = stationY3 - stationY0
+export guideWidthY = yDriverBore + 2 * yDriverClearance
+
+// Closing dimension
+assert(envelopeWidthY, isEqualTo = 60mm, error = "Y-axis closing dimension drifted")
+`,
+        },
+        {
+          requestedProjectName: nestedProjectName,
+          requestedFileName: 'stackup-z.kcl',
+          requestedCode: `// Z-axis executable stack-up (Masskette)
+@settings(kclVersion = 2.0)
+
+// Catalog inputs (fixed)
+export zCatalogBottomPad = 10mm
+export zCatalogTopPad = 10mm
+
+// Design drivers
+export zDriverRod = 20mm
+export zDriverClearance = 1mm
+
+// Derived stations (running sums from datum)
+export stationZ0 = 0mm
+export stationZ1 = stationZ0 + zCatalogBottomPad + zDriverClearance
+export stationZ2 = stationZ1 + zDriverRod
+export stationZ3 = stationZ2 + zDriverClearance + zCatalogTopPad
+
+// Derived part dimensions
+export envelopeHeightZ = stationZ3 - stationZ0
+export guideHeightZ = zDriverRod + 2 * zDriverClearance
+
+// Closing dimension
+assert(envelopeHeightZ, isEqualTo = 42mm, error = "Z-axis closing dimension drifted")
+`,
+        },
+        {
+          requestedProjectName: nestedProjectName,
+          requestedFileName: 'assembly-stations.kcl',
+          requestedCode: `// Station planes and body ownership map
+@settings(kclVersion = 2.0)
+
+import stationX0, stationX1, stationX2, stationX3, stationX4, stationX5 from "stackup-x.kcl"
+import stationY0, stationY1, stationY2, stationY3 from "stackup-y.kcl"
+import stationZ0, stationZ1, stationZ2, stationZ3 from "stackup-z.kcl"
+
+// X stations become YZ planes
+x0 = offsetPlane(YZ, offset = stationX0)
+x1 = offsetPlane(YZ, offset = stationX1)
+x2 = offsetPlane(YZ, offset = stationX2)
+x3 = offsetPlane(YZ, offset = stationX3)
+x4 = offsetPlane(YZ, offset = stationX4)
+x5 = offsetPlane(YZ, offset = stationX5)
+
+// Y stations become XZ planes
+y0 = offsetPlane(XZ, offset = stationY0)
+y1 = offsetPlane(XZ, offset = stationY1)
+y2 = offsetPlane(XZ, offset = stationY2)
+y3 = offsetPlane(XZ, offset = stationY3)
+
+// Z stations become XY planes
+z0 = offsetPlane(XY, offset = stationZ0)
+z1 = offsetPlane(XY, offset = stationZ1)
+z2 = offsetPlane(XY, offset = stationZ2)
+z3 = offsetPlane(XY, offset = stationZ3)
+
+// Body ownership examples (start/end stations instead of body-to-body mating)
+// bodyTube: x1 -> x4
+// bodyRod: x2 -> x5
+`,
+        },
+      ]
+
+      app.systemIOActor.send({
+        type: SystemIOMachineEvents.bulkCreateKCLFilesAndNavigateToProject,
+        data: {
+          files,
+          requestedProjectName: currentProjectName,
+        },
+      })
+    },
+    args: {
+      subdirectoryName: {
+        inputType: 'string',
+        required: false,
+        skip: true,
+        defaultValue: 'masskette',
+        displayName: 'Folder name',
+      },
+    },
+  }
+
   const switchEnvironmentsCommand: Command = {
     name: 'switch-environments',
     displayName: 'Switch Environments',
@@ -651,6 +833,7 @@ export function createApplicationCommands({
     ...(isDesktop() ? [checkForUpdatesCommand] : []),
     resetLayoutCommand,
     setLayoutCommand,
+    constructMassketteCommand,
     createASampleDesktopOnly,
     switchEnvironmentsCommand,
     overrideEngineCommand,

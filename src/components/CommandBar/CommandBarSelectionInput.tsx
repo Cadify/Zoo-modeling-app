@@ -46,6 +46,10 @@ function CommandBarSelectionInput({
     arg.required instanceof Function
       ? arg.required(commandBarState.context)
       : arg.required
+  const selectionPrompt =
+    typeof arg.selectionPrompt === 'function'
+      ? arg.selectionPrompt(commandBarState.context)
+      : arg.selectionPrompt
   const canSubmitSelection = useMemo<boolean>(
     () => canSubmitSelectionArg(selectionsByType, arg),
     [selectionsByType, arg]
@@ -166,7 +170,8 @@ function CommandBarSelectionInput({
         {canSubmitSelection
           ? getSelectionTypeDisplayText(kclManager.astSignal.value, selection) +
             ' selected'
-          : `Please select ${
+          : selectionPrompt ||
+            `Please select ${
               arg.multiple ? 'one or more ' : 'one '
             }${getSemanticSelectionType(arg.selectionTypes).join(' or ')}`}
         <span data-testid="cmd-bar-arg-name" className="sr-only">

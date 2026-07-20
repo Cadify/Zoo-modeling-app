@@ -1,3 +1,4 @@
+import { cadifyRole } from '@src/menu/cadifyRole'
 import { modelingDesignRole } from '@src/menu/designRole'
 import { modelingEditRole, projectEditRole } from '@src/menu/editRole'
 import {
@@ -142,6 +143,7 @@ export function buildAndSetMenuForModelingPage(
     modelingEditRole(mainWindow),
     modelingViewRole(mainWindow),
     modelingDesignRole(mainWindow),
+    cadifyRole(mainWindow),
     // Help role is the same for all pages
     helpRole(mainWindow),
   ]
@@ -162,6 +164,7 @@ export function buildAndSetMenuForProjectPage(
     projectFileRole(mainWindow, actions),
     projectEditRole(mainWindow),
     projectViewRole(mainWindow),
+    cadifyRole(mainWindow),
     // Help role is the same for all pages
     helpRole(mainWindow),
   ]
