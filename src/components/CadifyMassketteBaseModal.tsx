@@ -389,8 +389,8 @@ function CadifyMassketteBaseModalInner({
                     onChange={(e) =>
                       setOpts((current) => ({
                         ...current,
-                        presentationSide:
-                          e.target.value as DimensionOptions['presentationSide'],
+                        presentationSide: e.target
+                          .value as DimensionOptions['presentationSide'],
                       }))
                     }
                   >

@@ -894,7 +894,10 @@ export function getPlaneExprFromSelection({
               },
               artifactGraph
             )
-          : getSweepFromSuspectedSweepSurface(selection.artifact.id, artifactGraph)
+          : getSweepFromSuspectedSweepSurface(
+              selection.artifact.id,
+              artifactGraph
+            )
 
     if (err(bodyArtifact)) {
       return bodyArtifact
