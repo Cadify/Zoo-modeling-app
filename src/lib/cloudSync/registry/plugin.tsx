@@ -6,9 +6,9 @@ import {
   provide,
 } from '@kittycad/registry'
 import {
+  type Signal,
   computed,
   effect,
-  type Signal,
   signal,
   untracked,
 } from '@preact/signals-core'
@@ -27,9 +27,9 @@ import {
   type CloudSyncProjectMetadata,
   type CloudSyncProjectMetadataIndexEntry,
   type CloudSyncStatus,
+  type RemoteProjectSummary,
   cloudSyncRemoteProjects,
   cloudSyncStatus,
-  type RemoteProjectSummary,
   retryCloudSync,
 } from '@src/lib/cloudSync'
 import { OPFS_CLOUD_FEATURE_FLAG } from '@src/lib/constants'

@@ -1,4 +1,4 @@
-import { defineRegistryItem, Registry } from '@kittycad/registry'
+import { Registry, defineRegistryItem } from '@kittycad/registry'
 import type { MarkdownEditorActions } from '@kittycad/ui-components'
 import type { ModuleType } from '@src/lib/wasm_lib_wrapper'
 import { commandsValueSpec } from '@src/registry/contracts/commands'

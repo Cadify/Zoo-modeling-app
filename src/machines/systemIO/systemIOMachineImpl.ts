@@ -45,11 +45,11 @@ import type {
   SystemIOContext,
 } from '@src/machines/systemIO/utils'
 import {
-  collectProjectFiles,
   NO_PROJECT_DIRECTORY,
-  normalizeKCLFileDeletePath,
   SystemIOMachineActors,
   SystemIOMachineEvents,
+  collectProjectFiles,
+  normalizeKCLFileDeletePath,
 } from '@src/machines/systemIO/utils'
 import { fromPromise } from 'xstate'
 

@@ -146,14 +146,14 @@ input {
 }
 
 .mono {
-  font-family:
-    "Source Code VF", Menlo, Monaco, Consolas, "Courier New", monospace;
+  font-family: "Source Code VF", Menlo, Monaco, Consolas, "Courier New",
+    monospace;
 }
 
 code,
 #code-mirror-override .cm-content {
-  font-family:
-    "Source Code VF", Menlo, Monaco, Consolas, "Courier New", monospace;
+  font-family: "Source Code VF", Menlo, Monaco, Consolas, "Courier New",
+    monospace;
 }
 
 #code-mirror-override {
@@ -370,9 +370,8 @@ code,
   font-size: 12px;
   opacity: 0;
   color: red;
-  background:
-    #ffff00 url("/clientSideSceneAssets/extra-segment-texture.svg") center /
-    10px 10px no-repeat;
+  background: #ffff00 url("/clientSideSceneAssets/extra-segment-texture.svg")
+    center / 10px 10px no-repeat;
   border-radius: 100%;
   background-size: 10px 10px;
 }

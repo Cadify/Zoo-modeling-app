@@ -1,5 +1,6 @@
 import { ContextMenu, ContextMenuItem } from '@src/components/ContextMenu'
 import { CustomIcon } from '@src/components/CustomIcon'
+import { DeleteConfirmationDialog } from '@src/components/DeleteProjectDialog'
 import {
   type FileExplorerDropData,
   type FileExplorerEntry,
@@ -10,7 +11,6 @@ import {
   isRowFake,
   shouldDroppedEntryBeMoved,
 } from '@src/components/Explorer/utils'
-import { DeleteConfirmationDialog } from '@src/components/DeleteProjectDialog'
 import { noAutofillFormProps, noAutofillInputProps } from '@src/lib/autofill'
 import fsZds from '@src/lib/fs-zds'
 import type { MaybePressOrBlur, SubmitByPressOrBlur } from '@src/lib/types'

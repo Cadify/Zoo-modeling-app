@@ -11,15 +11,15 @@ import type { KclManager } from '@src/lang/KclManager'
 import type { Command } from '@src/lib/commandTypes'
 import { isDesktop } from '@src/lib/isDesktop'
 import { DefaultLayoutToolbarID } from '@src/lib/layout/configs/default'
+import {
+  layoutActionLibraryValueSpec,
+  layoutContributionsValueSpec,
+} from '@src/lib/layout/registry/contract'
 import { EngineConnectionStateType } from '@src/network/utils'
 import {
   commandSystemService,
   provideCommand,
 } from '@src/registry/contracts/commands'
-import {
-  layoutActionLibraryValueSpec,
-  layoutContributionsValueSpec,
-} from '@src/lib/layout/registry/contract'
 import { createZdsPlugin } from '@src/registry/createZdsPlugin'
 import {
   EXPORT_TO_SLICER_ACTION_TYPE,

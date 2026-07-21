@@ -313,5 +313,5 @@ export type StdLibModelingCommandSchema = {
   'Delete Face': DeleteFaceCommandArgs
   Blend: BlendCommandArgs
   'Join Surfaces': JoinSurfacesCommandArgs
-  'Dim Distance':  DimDistanceCommandArgs
+  'Dim Distance': DimDistanceCommandArgs
 }

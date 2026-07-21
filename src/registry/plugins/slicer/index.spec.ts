@@ -6,14 +6,14 @@ import {
 } from '@kittycad/registry'
 import { DefaultLayoutToolbarID } from '@src/lib/layout/configs/default'
 import {
+  layoutActionLibraryValueSpec,
+  layoutContributionsValueSpec,
+} from '@src/lib/layout/registry/contract'
+import {
   type CommandSystemService,
   commandSystemService,
   commandsValueSpec,
 } from '@src/registry/contracts/commands'
-import {
-  layoutActionLibraryValueSpec,
-  layoutContributionsValueSpec,
-} from '@src/lib/layout/registry/contract'
 import { settingsValueSpec } from '@src/registry/contracts/settings'
 import {
   EXPORT_TO_SLICER_ACTION_TYPE,

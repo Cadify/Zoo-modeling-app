@@ -26,19 +26,20 @@ import {
 import { createPortal } from 'react-dom'
 import toast from 'react-hot-toast'
 import {
+  type MeasurementTarget,
   getDefaultDistanceModeForTarget,
   getDistanceMeasurementLabel,
   getDistanceModeLabel,
   getMeasurementTarget,
   isUnsupportedDistanceMode,
-  type MeasurementTarget,
   unsupportedFaceSurfaceAreaMessage,
   unsupportedTopologyDistanceMessage,
 } from './measurementCapabilities'
 import { measurementToolService } from './measurementToolService'
 import {
-  convertLengthFromMm,
   type DistanceMode,
+  type MeasurementEntity,
+  convertLengthFromMm,
   distanceModes,
   formatDistance,
   formatPoint3d,
@@ -46,7 +47,6 @@ import {
   getDistanceTypeForMode,
   getMeasurementEntities,
   getVolumeUnit,
-  type MeasurementEntity,
 } from './measurementUtils'
 
 type MeasurementStatus = 'idle' | 'measuring'

@@ -64,7 +64,6 @@ export function addDimDistance({
   rightOffsetMm?: number
   wasmInstance: ModuleType
 }): Error | { modifiedAst: Node<Program>; pathToNode: PathToNode } {
-
   const modifiedAst = structuredClone(ast)
 
   const resolvedAxis = axis ?? 'X'

@@ -9,6 +9,7 @@ import {
   measurementCapabilities,
 } from './measurementCapabilities'
 import {
+  type MeasurementEntity,
   convertLengthFromMm,
   formatDistance,
   formatPoint3d,
@@ -17,7 +18,6 @@ import {
   getMeasurementEntities,
   getMeasurementEntityIds,
   getVolumeUnit,
-  type MeasurementEntity,
 } from './measurementUtils'
 
 describe('MeasurementTool helpers', () => {

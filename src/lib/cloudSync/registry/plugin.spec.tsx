@@ -1,7 +1,7 @@
 import {
+  Registry,
   defineRegistryItem,
   provideService,
-  Registry,
 } from '@kittycad/registry'
 import { signal } from '@preact/signals-core'
 import ProjectSidebarMenu from '@src/components/ProjectSidebarMenu'

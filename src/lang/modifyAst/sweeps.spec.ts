@@ -3,7 +3,6 @@ import type { KclManager } from '@src/lang/KclManager'
 import { mockExecAstAndReportErrors } from '@src/lang/modelingWorkflows'
 import { createPathToNodeForLastVariable } from '@src/lang/modifyAst'
 import { getAxisExpression } from '@src/lang/modifyAst/geometry'
-import { codeRefFromRange } from '@src/lang/std/artifactGraph'
 import {
   addExtrude,
   addLoft,
@@ -12,9 +11,10 @@ import {
   retrieveAxisOrEdgeSelectionsFromOpArg,
   retrieveBodyTypeFromOpArg,
 } from '@src/lang/modifyAst/sweeps'
+import { codeRefFromRange } from '@src/lang/std/artifactGraph'
 import {
-  type ArtifactGraph,
   type Artifact,
+  type ArtifactGraph,
   type Name,
   type PathToNode,
   type Program,

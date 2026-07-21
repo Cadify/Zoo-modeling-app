@@ -1,8 +1,8 @@
 import {
-  defaultNormalizeMarkdownLinkHref,
   MarkdownEditor,
   type MarkdownEditorActionName,
   type MarkdownEditorActions,
+  defaultNormalizeMarkdownLinkHref,
   normalizeMarkdownEditorValue,
 } from '@kittycad/ui-components'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'

@@ -5065,7 +5065,7 @@ export const modelingMachine = setup({
         'GDT Note': {
           target: 'Applying GDT Note',
         },
-        
+
         'Dim Distance': {
           target: 'Applying Dim Distance',
         },

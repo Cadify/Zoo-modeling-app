@@ -20,7 +20,7 @@ import {
   statusBarLocalItemsValueSpec,
 } from '@src/registry/contracts/statusBar'
 import { createZdsPlugin } from '@src/registry/createZdsPlugin'
-import { createElement, lazy, Suspense } from 'react'
+import { Suspense, createElement, lazy } from 'react'
 
 const ZOOKEEPER_PANE_ID = 'ttc'
 const LAYOUT_TOOLBAR_IDS = new Set(['left-toolbar', 'right-toolbar'])

@@ -1,7 +1,7 @@
 import {
+  type MaybeSignal,
   defineContract,
   firstWinsValueSpec,
-  type MaybeSignal,
   provide,
 } from '@kittycad/registry'
 import type { ModuleType } from '@src/lib/wasm_lib_wrapper'

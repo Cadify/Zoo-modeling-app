@@ -11,8 +11,8 @@ import {
   updateRemoteProject,
 } from '@src/lib/cloudSync/cloudApi'
 import {
-  getCloudSyncProjectRoot,
   INTERNAL_OPFS_META_FILE,
+  getCloudSyncProjectRoot,
   isCloudSyncProjectDirectoryPath,
   isProjectRootPath,
   normalizePathForSync,
@@ -53,10 +53,10 @@ import { PROJECT_FOLDER, PROJECT_SETTINGS_FILE_NAME } from '@src/lib/constants'
 import type { IStat, IZooDesignStudioFS } from '@src/lib/fs-zds/interface'
 import opfs from '@src/lib/fs-zds/opfs'
 import {
+  type GitignoreStackEntry,
   appendGitignoreForDirectoryWithFs,
   createGitignoreStackFromFiles,
   createInitialGitignoreStackWithFs,
-  type GitignoreStackEntry,
   isPathIgnoredByGitignore,
 } from '@src/lib/gitignore'
 import { webSafePathSplit } from '@src/lib/pathUtils'

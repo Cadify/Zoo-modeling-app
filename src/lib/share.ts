@@ -5,8 +5,8 @@ import toast from 'react-hot-toast'
 import env, { getEnvironmentNameFromEnv } from '@src/env'
 import { PROJECT_SETTINGS_FILE_NAME } from '@src/lib/constants'
 import {
-  readProjectSettingsFile,
   overwriteProjectTomlWithNewSettings,
+  readProjectSettingsFile,
 } from '@src/lib/desktop'
 import fsZds from '@src/lib/fs-zds'
 import { createKCClient, kcCall } from '@src/lib/kcClient'

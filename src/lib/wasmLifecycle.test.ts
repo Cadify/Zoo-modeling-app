@@ -1,8 +1,8 @@
-import type { ModuleType } from '@src/lib/wasm_lib_wrapper'
 import {
   notifyActiveWasmInstance,
   onActiveWasmInstance,
 } from '@src/lib/wasmLifecycle'
+import type { ModuleType } from '@src/lib/wasm_lib_wrapper'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const cleanups: Array<() => void> = []

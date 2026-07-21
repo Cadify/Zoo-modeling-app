@@ -1,7 +1,7 @@
 import { webSafeJoin, webSafePathSplit } from '@src/lib/paths'
+import { notifyActiveWasmInstance } from '@src/lib/wasmLifecycle'
 import type { ModuleType } from '@src/lib/wasm_lib_wrapper'
 import { getModule, init, reloadModule } from '@src/lib/wasm_lib_wrapper'
-import { notifyActiveWasmInstance } from '@src/lib/wasmLifecycle'
 
 export const wasmUrl = () => {
   const wasmFile = '/kcl_wasm_lib_bg.wasm'

@@ -28,9 +28,9 @@ import fsZds from '@src/lib/fs-zds'
 import { fsZdsConstants } from '@src/lib/fs-zds/constants'
 import type { IStat } from '@src/lib/fs-zds/interface'
 import {
+  type GitignoreStackEntry,
   appendGitignoreForDirectory,
   createInitialGitignoreStack,
-  type GitignoreStackEntry,
   isPathIgnoredByGitignore,
 } from '@src/lib/gitignore'
 import { createKCClient, kcCall } from '@src/lib/kcClient'

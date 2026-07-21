@@ -1,8 +1,7 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.3.0/schema.json",
-  "assist": {
-    "includes": ["**/*.ts", "**/*.tsx"],
-    "actions": { "source": { "organizeImports": "on" } }
+  "assists": {
+    "enabled": true
   },
   "linter": {
     "enabled": true,
@@ -27,7 +26,6 @@
     "enabled": true,
     "indentWidth": 2,
     "indentStyle": "space",
-    "lineEnding": "auto",
     "lineWidth": 80,
     "formatWithErrors": true,
     "lineEnding": "crlf"
@@ -45,15 +43,14 @@
   },
   "css": {
     "parser": {
-      "cssModules": true,
-      "tailwindDirectives": true
+      "cssModules": true
     }
   },
   "files": {
-    "includes": [
-      "**",
-      "!**/*.json",
-      "!**/packages/ui-components/storybook-static/**"
+    "include": ["**"],
+    "ignore": [
+      "**/*.json",
+      "**/packages/ui-components/storybook-static/**"
     ]
   }
 }

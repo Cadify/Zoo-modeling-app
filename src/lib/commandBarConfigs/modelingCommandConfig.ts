@@ -55,8 +55,6 @@ import type {
   SketchTool,
 } from '@src/machines/modelingSharedTypes'
 
-import { getNextAvailableDatumName } from '@src/lang/modifyAst/gdt'
-import type { StdLibModelingCommandSchema } from '@src/lib/commandBarConfigs/modelingCommandStdLibTypes'
 import { mockExecAstAndReportErrors } from '@src/lang/modelingWorkflows'
 import {
   addIntersect,
@@ -73,6 +71,7 @@ import {
   addOffsetPlane,
   addShell,
 } from '@src/lang/modifyAst/faces'
+import { getNextAvailableDatumName } from '@src/lang/modifyAst/gdt'
 import {
   type ProfileGdtFunction,
   addAngularityGdt,
@@ -120,6 +119,7 @@ import {
   addScale,
   addTranslate,
 } from '@src/lang/modifyAst/transforms'
+import type { StdLibModelingCommandSchema } from '@src/lib/commandBarConfigs/modelingCommandStdLibTypes'
 import { capitaliseFC, isArray } from '@src/lib/utils'
 
 export type { HelixModes } from '@src/lib/commandBarConfigs/modelingCommandStdLibTypes'
