@@ -2366,22 +2366,6 @@ export const modelingMachineCommandConfig: StateMachineCommandSetConfig<
       modelingCommandCodemods['Dim Distance']
     ),
     args: {
-      name: {
-        inputType: 'string',
-        defaultValue: 'dimXLength',
-        required: true,
-      },
-      axis: {
-        inputType: 'options',
-        options: [
-          { name: 'X', value: 'X' },
-          { name: 'Y', value: 'Y' },
-          { name: 'Z', value: 'Z' },
-        ],
-        defaultValue: 'X',
-        required: false,
-        hidden: true,
-      },
       leftComponent: {
         inputType: 'selectionMixed',
         selectionTypes: ['path', 'sweep', 'compositeSolid'],

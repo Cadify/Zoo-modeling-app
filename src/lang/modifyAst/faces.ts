@@ -803,7 +803,7 @@ export function addOffsetPlane({
 
   // In bolt-hole mode offset is hidden and may be undefined – default to zero.
   const resolvedOffset: KclCommandValue = offset ?? {
-    valueAst: createLiteral(0),
+    valueAst: createLiteral(0, wasmInstance),
     valueText: '0',
     valueCalculated: '0',
   }
@@ -906,7 +906,7 @@ export function getPlaneExprFromSelection({
     const bodySelection: Selections = {
       graphSelections: [
         {
-          artifact: bodyArtifact,
+          artifact: bodyArtifact as unknown as Artifact,
           codeRef: bodyArtifact.codeRef,
         },
       ],

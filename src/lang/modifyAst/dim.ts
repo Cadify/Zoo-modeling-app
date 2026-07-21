@@ -41,7 +41,7 @@ import type { ModuleType } from '@src/lib/wasm_lib_wrapper'
  */
 export function addDimDistance({
   ast,
-  name,
+  name: _name,
   axis,
   leftComponent,
   rightComponent,
@@ -50,8 +50,8 @@ export function addDimDistance({
   wasmInstance,
 }: {
   ast: Node<Program>
-  /** KCL variable name prefix for the generated planes */
-  name: string
+  /** KCL variable name prefix for the generated planes (unused; variable names are derived from axis) */
+  name?: string
   /** Axis used for station placement and perpendicular base plane */
   axis?: 'X' | 'Y' | 'Z'
   /** Selected left body — used only for deriving a readable plane name */
@@ -64,9 +64,6 @@ export function addDimDistance({
   rightOffsetMm?: number
   wasmInstance: ModuleType
 }): Error | { modifiedAst: Node<Program>; pathToNode: PathToNode } {
-  if (!name.trim()) {
-    return new Error('Variable name must not be empty')
-  }
 
   const modifiedAst = structuredClone(ast)
 

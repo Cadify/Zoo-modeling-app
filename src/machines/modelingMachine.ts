@@ -4485,9 +4485,8 @@ export const modelingMachine = setup({
         const { data, kclManager, engineCommandManager } = input
         const wasmInstance = await kclManager.wasmInstancePromise
 
-        // Query bounding boxes to derive station extents of each body along
-        // the requested axis.
-        const axis = data.axis ?? 'X'
+        // Query bounding boxes to derive station extents of each body along X.
+        const axisToKey = 'x' as const
 
         // leftComponent (first selection) -> right plane at its max axis value
         // rightComponent (second selection) -> left plane at its min axis value
@@ -4513,7 +4512,6 @@ export const modelingMachine = setup({
               ?.modeling_response
             if (modelingResp?.type !== 'bounding_box') return undefined
             const { center, dimensions } = modelingResp.data
-            const axisToKey = axis.toLowerCase() as 'x' | 'y' | 'z'
             const centerValue = center[axisToKey]
             const dimensionValue = dimensions[axisToKey]
             return {

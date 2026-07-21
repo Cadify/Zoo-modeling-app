@@ -92,6 +92,8 @@ function ModelingArea() {
           <ConnectionStream
             authToken={authToken}
             sketchSolveStreamDimming={sketchSolveStreamDimming}
+            streamLayers={engineSceneStreamLayers}
+            streamLayerProps={engineSceneContext}
           />
           {state.matches('sketchSolveMode') && (
             <div className="absolute bottom-2 left-2 z-10 flex items-end gap-2 pointer-events-auto">

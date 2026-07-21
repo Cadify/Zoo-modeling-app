@@ -559,6 +559,11 @@ export const modelingCommandStdLibDriftConfig = {
     stdLibName: 'joinSurfaces',
     flowArgOrder: ['selection'],
   },
+  'Dim Distance': {
+    stdLibName: 'dim::distance',
+    flowArgOrder: ['leftComponent', 'rightComponent'],
+    omittedStdLibArgs: ['from', 'to', 'edges'],
+  },
 } as const satisfies Partial<
   Record<ModelingCommandName, StdLibCommandDriftConfig>
 >
